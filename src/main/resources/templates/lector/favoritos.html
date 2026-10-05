@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Mis favoritos')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('favoritos')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Favoritos')}"></header>
+
+        <main class="lcontenido lcontenido--fav">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}">
+                <i class="bi bi-check-circle"></i>
+                <p th:text="${mensaje}">Quitamos el libro de tus favoritos.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Favoritos</p>
+                    <h1 class="ltitulo">Mis favoritos</h1>
+                    <p class="lsub">Un lugar para guardar los libros a los que siempre quieres volver.</p>
+                </div>
+                <a class="boton boton--primario" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-search"></i></a>
+            </section>
+
+            <p class="lfav__conteo" th:if="${!libros.isEmpty()}">
+                <strong th:text="${#lists.size(libros)}">2</strong>
+                <span th:text="${#lists.size(libros) == 1} ? 'libro guardado' : 'libros guardados'">libros guardados</span> en tu lista de lectura
+            </p>
+
+            <!-- Tarjetas: se reutiliza la misma del catálogo público (fragments/tarjeta-libro) -->
+            <div class="tarjetas lfavs" th:if="${!libros.isEmpty()}">
+                <div class="lfav" th:each="libro : ${libros}">
+                    <th:block th:replace="~{fragments/tarjeta-libro :: tarjeta(${libro})}"></th:block>
+
+                    <form th:action="@{/lector/favoritos/{id}/quitar(id=${libro.id})}" method="post"
+                          onsubmit="return confirm('¿Quitar este libro de tus favoritos?');">
+                        <button type="submit" class="lfav__quitar" title="Quitar de favoritos"
+                                th:attr="aria-label=|Quitar ${libro.titulo} de favoritos|">
+                            <i class="bi bi-heart-fill"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sin favoritos -->
+            <div class="lcard" th:if="${libros.isEmpty()}">
+                <div class="lvacio">
+                    <i class="bi bi-heart"></i>
+                    <p>Aún no tienes libros favoritos. Toca el corazón de un libro del catálogo para guardarlo aquí.</p>
+                    <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

@@ -1,0 +1,1409 @@
+/* =====================================================================
+   VENTANILLA: Préstamos y devoluciones
+   Se usa junto con lector.css y recepcion.css.
+   La escala de letra se controla con --fs en lector.css.
+   ===================================================================== */
+
+/* ---------- Pestañas ---------- */
+.vtabs {
+    display: flex;
+    gap: 8px;
+    margin: 32px 0 24px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.vtabs a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: -1px;
+    padding: 16px 26px;
+    border-bottom: 2px solid transparent;
+    font-size: calc(14.5px * var(--fs));
+    font-weight: 500;
+    color: var(--suave);
+    transition: color .2s, border-color .2s;
+}
+
+.vtabs a:hover {
+    color: var(--navy);
+}
+
+.vtabs a.activa {
+    font-weight: 700;
+    color: var(--navy);
+    border-bottom-color: var(--navy);
+}
+
+/* ---------- Estructura ---------- */
+.vgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.vcolumna,
+.vlateral {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.lalerta--ok {
+    margin-bottom: 0;
+    background: #e6f1ea;
+    color: #1f5c42;
+}
+
+/* ---------- Formulario ---------- */
+.vcampo {
+    margin-top: 24px;
+}
+
+.vcampo label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: calc(14px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.vcampo__caja {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 0 18px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.vcampo__caja:focus-within {
+    border-color: var(--navy-2);
+    box-shadow: 0 0 0 .2rem rgba(23, 64, 95, .12);
+}
+
+.vcampo__caja>i {
+    font-size: calc(22px * var(--fs));
+    color: var(--suave);
+}
+
+.vcampo__caja input {
+    flex: 1;
+    min-width: 0;
+    padding: 18px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: calc(16px * var(--fs));
+    color: var(--texto);
+}
+
+.vcampo__caja input::placeholder {
+    color: #a3adb5;
+}
+
+.vcampo__camara {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+    background: #f4f6f6;
+    font: inherit;
+    font-size: calc(13px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+    transition: background .2s;
+}
+
+.vcampo__camara:hover {
+    background: #e6edf0;
+}
+
+.vcampo__camara[hidden] {
+    display: none;
+}
+
+.vnota {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 24px 0;
+    padding: 16px 18px;
+    border-radius: 4px;
+    background: #eef2f3;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.vnota i {
+    margin-top: 1px;
+    font-size: calc(20px * var(--fs));
+}
+
+.vboton {
+    width: 100%;
+    justify-content: space-between;
+    padding: 18px 24px;
+}
+
+.vboton:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.vayuda {
+    margin: 12px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+/* ---------- Paso 2: verificación ---------- */
+.vresumen {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.vficha {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: #fafbfb;
+}
+
+.vficha__avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e3eaee;
+    font-size: calc(14px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--navy);
+}
+
+.vficha__datos {
+    min-width: 0;
+}
+
+.vficha__etiqueta {
+    margin: 0 0 4px;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.vficha h3 {
+    margin: 0;
+    font-size: calc(16px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.vficha p {
+    margin: 4px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.vficha .lchip {
+    display: inline-block;
+    margin-top: 10px;
+}
+
+.vchecks {
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vcheck {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--borde);
+    font-size: calc(14px * var(--fs));
+}
+
+.vcheck>i {
+    margin-top: 1px;
+    font-size: calc(18px * var(--fs));
+}
+
+.vcheck--ok>i {
+    color: var(--verde);
+}
+
+.vcheck--error>i {
+    color: #c0392b;
+}
+
+.vcheck--error span {
+    font-weight: 700;
+    color: #8c2f27;
+}
+
+.vcheck--aviso>i {
+    color: var(--naranja);
+}
+
+.vcheck--aviso span {
+    color: #8a5530;
+}
+
+.vplazo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 20px 0;
+    padding: 20px 22px;
+    border-radius: 6px;
+    background: #eef2f3;
+}
+
+.vplazo small {
+    display: block;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.vplazo strong {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--serif);
+    font-size: calc(30px * var(--fs));
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--navy);
+}
+
+.vplazo span {
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.vplazo__fecha {
+    text-align: right;
+}
+
+.vconfirmar {
+    margin-top: 20px;
+}
+
+/* ---------- Columna lateral ---------- */
+.vpasos {
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vpasos li {
+    display: flex;
+    gap: 18px;
+    padding: 18px 0;
+    border-top: 1px solid var(--borde);
+}
+
+.vpasos li:first-child {
+    padding-top: 22px;
+}
+
+.vpasos__num {
+    flex: none;
+    width: 34px;
+    font-family: var(--serif);
+    font-size: calc(28px * var(--fs));
+    line-height: 1;
+    color: #8da4b3;
+}
+
+.vpasos h3 {
+    margin: 0;
+    font-size: calc(14.5px * var(--fs));
+    font-weight: 700;
+    color: var(--texto);
+}
+
+.vpasos p {
+    margin: 4px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.vregla ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: calc(13px * var(--fs));
+}
+
+.vregla li {
+    margin-top: 4px;
+}
+
+/* ---------- Cámara ---------- */
+.vcamara {
+    overflow: hidden;
+    border-radius: 6px;
+    background: #10304a;
+    min-height: 220px;
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1200px) {
+    .vgrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .vresumen {
+        grid-template-columns: 1fr;
+    }
+
+    .vtabs a {
+        padding: 14px 16px;
+    }
+
+    .vplazo__fecha {
+        text-align: left;
+    }
+
+    .vcampo__camara {
+        padding: 10px;
+    }
+
+    .vcampo__camara i+* {
+        display: none;
+    }
+}
+
+/* =====================================================================
+   VENTANA EMERGENTE DE VERIFICACIÓN Y DEVOLUCIONES  (pegar al final de ventanilla.css)
+   ===================================================================== */
+
+/* ---------- Ventana ---------- */
+.vmodal .modal-content {
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 30px 70px rgba(16, 48, 74, .3);
+}
+
+.vmodal__cab {
+    align-items: flex-start;
+    padding: 26px 30px 18px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.vmodal .modal-body {
+    padding: 4px 30px 26px;
+}
+
+.vmodal__pie {
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 18px 30px;
+    border-top: 1px solid var(--borde);
+}
+
+.vmodal__pie form {
+    margin: 0;
+}
+
+.vmodal__pie .boton:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Fondo detrás de la ventana: azul de la biblioteca con un poco de desenfoque */
+body.recepcion .modal-backdrop.show {
+    background: #10304a;
+    opacity: .5;
+    backdrop-filter: blur(3px);
+}
+
+/* ---------- Alertas dentro de la ventana de devolución ---------- */
+.vaviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 6px;
+    font-size: calc(13.5px * var(--fs));
+}
+
+.vaviso>i {
+    margin-top: 1px;
+    font-size: calc(20px * var(--fs));
+}
+
+.vaviso h3 {
+    margin: 0 0 2px;
+    font-size: calc(14px * var(--fs));
+    font-weight: 700;
+}
+
+.vaviso p {
+    margin: 0;
+}
+
+.vaviso--multa {
+    background: #fbeedf;
+    color: #8a5530;
+}
+
+.vaviso--error {
+    background: #f9e3e0;
+    color: #8c2f27;
+}
+
+.vaviso--reserva {
+    background: #e6eff6;
+    color: #2f5f87;
+}
+
+.vaviso--ok {
+    background: #e6f1ea;
+    color: #1f5c42;
+}
+
+.vplazo__alerta {
+    color: #a8382f;
+}
+
+/* ---------- Ejemplar dañado ---------- */
+.vdanado {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px dashed #c9d3d9;
+    border-radius: 6px;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--texto);
+    cursor: pointer;
+}
+
+.vdanado input {
+    margin-top: 3px;
+}
+
+.vdanado small {
+    display: block;
+    margin-top: 2px;
+    color: var(--suave);
+}
+
+/* Aviso de "devolución registrada" con varias líneas */
+.lalerta--ok div p+p {
+    margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+
+    .vmodal__cab,
+    .vmodal .modal-body,
+    .vmodal__pie {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .vmodal__pie {
+        flex-direction: column-reverse;
+    }
+
+    .vmodal__pie .boton,
+    .vmodal__pie form {
+        width: 100%;
+    }
+
+    .vmodal__pie .boton {
+        justify-content: center;
+    }
+}
+
+/* =====================================================================
+   RESERVAS DE RECEPCIÓN  (pegar al final de ventanilla.css)
+   Requiere lo que ya tienes en lector.css: lstats, lcontador, lcard--sep, lcancelar,
+   lalerta--ok / --info / --sep, lchip--proximo
+   ===================================================================== */
+.rbuscar {
+    margin: 0 0 24px;
+}
+
+.rbuscar .vcampo__caja a.vcamara,
+.rbuscar a.vcampo__camara {
+    text-decoration: none;
+}
+
+/* ---------- Listas para entregar ---------- */
+.rreserva {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.rreserva:last-child {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.rreserva__lector {
+    margin: 8px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.rreserva__lector strong {
+    color: var(--navy);
+}
+
+.rtiempo {
+    flex: none;
+    min-width: 170px;
+    padding: 12px 18px;
+    border-radius: 4px;
+    background: #e6f1ea;
+    text-align: center;
+    color: var(--verde);
+}
+
+.rtiempo small {
+    display: block;
+    font-size: calc(10px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.rtiempo strong {
+    display: block;
+    margin: 4px 0 2px;
+    font-family: var(--serif);
+    font-size: calc(26px * var(--fs));
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.rtiempo span {
+    font-size: calc(11.5px * var(--fs));
+    opacity: .85;
+}
+
+.rtiempo--hoy {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.rtiempo--vencida {
+    background: #f9e3e0;
+    color: #a8382f;
+}
+
+.raccion {
+    flex: none;
+}
+
+.raccion form {
+    margin: 0;
+}
+
+.boton.rboton {
+    padding: 12px 18px;
+    font-size: calc(13.5px * var(--fs));
+}
+
+/* ---------- Cola de espera ---------- */
+.rcola {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.rcola:last-of-type {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.rcola__cab {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.rcola__lista {
+    margin: 14px 0 0 78px;
+    padding: 0;
+    list-style: none;
+}
+
+.rcola__fila {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 4px;
+}
+
+.rcola__fila:nth-child(odd) {
+    background: #f4f6f6;
+}
+
+.rpos {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e6edf0;
+    font-family: var(--serif);
+    font-size: calc(17px * var(--fs));
+    color: var(--navy);
+}
+
+.rcola__datos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.rcola__datos strong {
+    font-size: calc(14px * var(--fs));
+    color: var(--navy);
+}
+
+.rcola__fila form {
+    margin: 0;
+}
+
+@media (max-width: 1000px) {
+    .rreserva {
+        flex-wrap: wrap;
+    }
+
+    .rtiempo {
+        flex: 1;
+    }
+}
+
+@media (max-width: 700px) {
+    .rcola__lista {
+        margin-left: 0;
+    }
+
+    .rcola__cab {
+        flex-wrap: wrap;
+    }
+}
+
+/* =====================================================================
+   MULTAS DE RECEPCIÓN  (pegar al final de ventanilla.css)
+   ===================================================================== */
+.mscroll {
+    overflow-x: auto;
+    margin-top: 18px;
+}
+
+.mtabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: calc(13.5px * var(--fs));
+}
+
+.mtabla th {
+    padding: 10px 14px;
+    text-align: left;
+    white-space: nowrap;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--suave);
+    border-bottom: 1px solid var(--borde);
+}
+
+.mtabla td {
+    padding: 14px;
+    border-bottom: 1px solid var(--borde);
+    vertical-align: middle;
+}
+
+.mtabla tbody tr:nth-child(even) {
+    background: #f9fafa;
+}
+
+.mtabla td strong {
+    color: var(--navy);
+}
+
+.mtabla small {
+    display: block;
+    color: var(--suave);
+    font-size: calc(12px * var(--fs));
+}
+
+.mtabla .mnum {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.mtabla tfoot td {
+    border-bottom: 0;
+    padding-top: 18px;
+    text-align: right;
+    font-size: calc(15px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.mbadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: calc(12px * var(--fs));
+    font-weight: 700;
+}
+
+.mbadge--bloqueado {
+    background: #f9e3e0;
+    color: #a8382f;
+}
+
+.mbadge--aldia {
+    background: #e6f1ea;
+    color: #1f5c42;
+}
+
+.mbadge--aviso {
+    background: #fbeedf;
+    color: #8a5530;
+}
+
+.mdias {
+    font-weight: 700;
+    color: #a8382f;
+}
+
+.mlector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    margin-top: 8px;
+}
+
+.mlector .vficha__avatar {
+    width: 56px;
+    height: 56px;
+}
+
+.mlector__datos {
+    flex: 1;
+    min-width: 220px;
+}
+
+.mlector__datos h3 {
+    margin: 0;
+    font-size: calc(18px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.mlector__datos p {
+    margin: 4px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.mdeuda {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 20px 22px;
+    border-radius: 6px;
+    background: #eef2f3;
+}
+
+.mdeuda small {
+    display: block;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.mdeuda strong {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--serif);
+    font-size: calc(32px * var(--fs));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.mdeuda--cero strong {
+    color: var(--verde);
+}
+
+.rbuscar--multas {
+    margin-top: 32px;
+}
+
+@media (max-width: 700px) {
+    .mdeuda .boton {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* =====================================================================
+   INVENTARIO: LIBROS Y EJEMPLARES  (pegar al final de ventanilla.css)
+   Requiere lo de Multas: mscroll, mtabla, mbadge
+   ===================================================================== */
+.mbadge--info {
+    background: #e6eff6;
+    color: #2f5f87;
+}
+
+/* Filtros en forma de píldora */
+.ifiltros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+}
+
+.ifiltros a {
+    padding: 8px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    background: #fff;
+    font-size: calc(13px * var(--fs));
+    font-weight: 600;
+    color: var(--suave);
+    transition: color .2s, border-color .2s;
+}
+
+.ifiltros a:hover {
+    color: var(--navy);
+    border-color: var(--navy);
+}
+
+.ifiltros a.activo {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+}
+
+/* Portada pequeña (sin imagen real todavía) */
+.icover {
+    display: flex;
+    align-items: flex-end;
+    flex: none;
+    width: 52px;
+    height: 72px;
+    padding: 6px;
+    border-radius: 4px;
+    overflow: hidden;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(16, 48, 74, .18);
+}
+
+.icover b {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: calc(8px * var(--fs));
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.icover--1 {
+    background: linear-gradient(160deg, #17405f, #2d6a93);
+}
+
+.icover--2 {
+    background: linear-gradient(160deg, #2f6b57, #4d9378);
+}
+
+.icover--3 {
+    background: linear-gradient(160deg, #8a5530, #b9814f);
+}
+
+.icover--4 {
+    background: linear-gradient(160deg, #5b4a7a, #8571a8);
+}
+
+.icover--5 {
+    background: linear-gradient(160deg, #a8382f, #cf6a5f);
+}
+
+.icover--6 {
+    background: linear-gradient(160deg, #3d6b8c, #6a9bbb);
+}
+
+.ilibro__meta {
+    margin: 6px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.ilibro__estado {
+    flex: none;
+    text-align: right;
+}
+
+/* Formulario */
+.icampo {
+    margin-top: 18px;
+}
+
+.icampo:first-of-type {
+    margin-top: 22px;
+}
+
+.icampo[hidden] {
+    display: none;
+}
+
+.icampo>label,
+.icampo__lbl {
+    display: block;
+    margin-bottom: 8px;
+    font-size: calc(13.5px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.icampo__fila {
+    display: flex;
+    gap: 8px;
+}
+
+.icampo__fila .vcampo__camara {
+    flex: none;
+}
+
+.icontrol {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    font-size: calc(15px * var(--fs));
+    color: var(--texto);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.icontrol::placeholder {
+    color: #a3adb5;
+}
+
+.icontrol:focus {
+    outline: 0;
+    border-color: var(--navy-2);
+    box-shadow: 0 0 0 .2rem rgba(23, 64, 95, .12);
+}
+
+.icontrol:disabled {
+    background: #f1f3f4;
+    color: #a3adb5;
+}
+
+.iformato {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.iformato label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: calc(14px * var(--fs));
+    font-weight: 600;
+    color: var(--suave);
+}
+
+.iformato input {
+    accent-color: var(--navy);
+}
+
+.iformato label:has(input:checked) {
+    border-color: var(--navy);
+    background: #eef2f3;
+    color: var(--navy);
+}
+
+.icheck {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: calc(13.5px * var(--fs));
+    cursor: pointer;
+}
+
+.icheck input {
+    accent-color: var(--navy);
+}
+
+.iayuda {
+    margin: 8px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.iportada {
+    display: none;
+    width: 90px;
+    height: 120px;
+    margin-top: 12px;
+    object-fit: cover;
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+}
+
+.ienvio {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 24px;
+    padding: 16px 22px;
+}
+
+.ivgrid {
+    margin-top: 32px;
+}
+
+@media (max-width: 700px) {
+    .ilibro__estado {
+        text-align: left;
+    }
+}
+
+/* =====================================================================
+   INVENTARIO v2  (pegar al final de ventanilla.css, debajo del bloque anterior)
+   ===================================================================== */
+
+/* Separación entre las tarjetas de resumen y lo de abajo */
+.ivgrid,
+.izona {
+    margin-top: 32px;
+}
+
+.lcabecera--acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+/* ---------- Tarjetas de libros ---------- */
+.itarjetas {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.itarjeta {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: #fff;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.itarjeta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(16, 48, 74, .12);
+}
+
+.itarjeta__portada {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    aspect-ratio: 4 / 3.4;
+    padding: 22px 18px;
+    text-align: center;
+    color: #fff;
+}
+
+.itarjeta__portada b {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-family: var(--serif);
+    font-size: calc(19px * var(--fs));
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.itarjeta__portada small {
+    font-size: calc(11.5px * var(--fs));
+    letter-spacing: .08em;
+    opacity: .85;
+}
+
+.itarjeta__estrella {
+    font-size: calc(16px * var(--fs));
+    opacity: .8;
+}
+
+.itarjeta__linea {
+    width: 34px;
+    height: 1px;
+    background: rgba(255, 255, 255, .55);
+}
+
+.itarjeta__estado {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+
+.itarjeta__cuerpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px 20px;
+}
+
+.itarjeta__cuerpo h3 {
+    margin: 0;
+    font-size: calc(15.5px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.itarjeta__autor {
+    margin: 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.itarjeta__meta {
+    margin: 8px 0 0;
+    font-size: calc(12px * var(--fs));
+    line-height: 1.5;
+    color: var(--suave);
+}
+
+.itarjeta__pie {
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.itarjeta__pie .boton {
+    width: 100%;
+    justify-content: space-between;
+}
+
+/* ---------- Formulario en ventana emergente ---------- */
+.igrid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+}
+
+.igrid2 .icampo--completo {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+    .igrid2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =====================================================================
+   CONSULTA: LECTORES Y CATÁLOGO  (pegar al final de ventanilla.css)
+   ===================================================================== */
+.mbadge--gris {
+    background: #eceff1;
+    color: #5d6b75;
+}
+
+.mlinks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.mlink {
+    font-size: calc(12.5px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+    white-space: nowrap;
+}
+
+.mlink:hover {
+    text-decoration: underline;
+}
+
+.mfila-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.mfila-acciones .boton {
+    justify-content: center;
+}
+
+.msub {
+    margin: 28px 0 0;
+    font-size: calc(11px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.mvacio-linea {
+    margin: 14px 0 0;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+/* =====================================================================
+   CONSULTA: LECTORES Y CATÁLOGO  (pegar al final de ventanilla.css)
+   Requiere lo de Multas e Inventario: mscroll, mtabla, mbadge, ifiltros, itarjetas, izona
+   ===================================================================== */
+.mbadge--gris {
+    background: #eceff1;
+    color: #5f6b73;
+}
+
+.idatos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 22px 0 0;
+}
+
+.idatos small {
+    display: block;
+    margin-bottom: 3px;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.idatos strong {
+    font-size: calc(14px * var(--fs));
+    font-weight: 600;
+    color: var(--navy);
+    word-break: break-word;
+}
+
+.isub {
+    margin: 28px 0 0;
+    font-size: calc(11px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.ivacio {
+    margin: 10px 0 0;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.itarjeta__dato {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 8px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--texto);
+}
+
+.itarjeta__dato i {
+    margin-top: 1px;
+    color: var(--suave);
+}
+
+.itarjeta__dato--aviso {
+    color: #8a5530;
+}
+
+.itarjeta__dato--aviso i {
+    color: #8a5530;
+}
+
+.mtabla--modal {
+    margin-top: 10px;
+}
+
+.vmodal__pie a.boton {
+    text-decoration: none;
+}
+
+@media (max-width: 700px) {
+    .idatos {
+        grid-template-columns: 1fr;
+    }
+}

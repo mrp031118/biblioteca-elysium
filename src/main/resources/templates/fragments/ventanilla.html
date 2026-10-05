@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+
+<!-- Pestañas de Préstamos y devoluciones.
+     Uso: <div th:replace="~{fragments/ventanilla :: pestanas('prestamo')}"></div>
+     "activa" puede ser: prestamo o devolucion -->
+<nav class="vtabs" th:fragment="pestanas(activa)" aria-label="Operaciones de ventanilla">
+    <a th:href="@{/recepcion/prestamos}" th:classappend="${activa == 'prestamo'} ? 'activa'">
+        <i class="bi bi-arrow-up-right"></i> Nuevo préstamo</a>
+    <a th:href="@{/recepcion/devoluciones}" th:classappend="${activa == 'devolucion'} ? 'activa'">
+        <i class="bi bi-arrow-down-left"></i> Registrar devolución</a>
+</nav>
+
+</body>
+</html>

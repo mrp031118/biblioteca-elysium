@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Inicio')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('inicio')}"></div>
+
+<main>
+
+    <!-- ===== PORTADA ===== -->
+    <section class="hero">
+        <div class="contenedor hero__interior">
+            <p class="sobretitulo sobretitulo--linea">Bienvenidos a la Biblioteca Nacional</p>
+            <h1 class="hero__titulo">El conocimiento<br>nos <em>conecta.</em></h1>
+            <p class="hero__texto">Un espacio para descubrir, aprender y preservar las historias que nos hacen quienes somos.</p>
+
+            <div class="hero__acciones">
+                <a class="boton boton--blanco" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                <a class="enlace-claro" th:href="@{/nosotros}">Conoce la biblioteca <i class="bi bi-arrow-up-right"></i></a>
+            </div>
+
+            <ul class="hero__cifras">
+                <li><strong><b data-contar="125">125</b><span>k+</span></strong><small>Obras en colección</small></li>
+                <li><strong><b data-contar="48">48</b><span>k+</span></strong><small>Lectores activos</small></li>
+                <li><strong><b data-contar="150">150</b><span>+</span></strong><small>Años de historia</small></li>
+            </ul>
+        </div>
+        <p class="hero__vertical">Un lugar para todas las historias · Est. 1875</p>
+    </section>
+
+    <!-- ===== BUSCADOR ===== -->
+    <section class="buscador">
+        <div class="contenedor">
+            <div class="seccion__cabecera">
+                <div>
+                    <p class="sobretitulo">Explora sin límites</p>
+                    <h2 class="titulo">¿Qué te gustaría descubrir hoy?</h2>
+                </div>
+                <p class="seccion__nota">Miles de historias, ideas y voces te esperan en nuestro catálogo.</p>
+            </div>
+
+            <form class="busqueda" th:action="@{/catalogo}" method="get">
+                <i class="bi bi-search"></i>
+                <input type="search" name="q" placeholder="Busca un libro, autor o tema…" aria-label="Buscar en el catálogo">
+                <button type="submit" class="boton boton--primario">Buscar en el catálogo <i class="bi bi-arrow-right"></i></button>
+            </form>
+
+            <div class="populares">
+                <span>Búsquedas populares:</span>
+                <a class="etiqueta" th:href="@{/catalogo(q='Literatura latinoamericana')}">Literatura latinoamericana</a>
+                <a class="etiqueta" th:href="@{/catalogo(q='Historia')}">Historia</a>
+                <a class="etiqueta" th:href="@{/catalogo(q='Ensayo')}">Ensayo</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== LIBROS DESTACADOS ===== -->
+    <section class="destacados">
+        <div class="contenedor">
+            <div class="seccion__cabecera">
+                <div>
+                    <p class="sobretitulo">Selección de la biblioteca</p>
+                    <h2 class="titulo">Historias para llevar contigo<span class="punto">.</span></h2>
+                    <p class="subtitulo">Descubre algunos de los títulos que esperan por ti.</p>
+                </div>
+                <a class="enlace-flecha" th:href="@{/catalogo}">Ver todo el catálogo <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="tarjetas">
+                <article class="tarjeta" th:each="libro : ${destacados}">
+                    <div class="tarjeta__portada">
+                        <a class="corazon" th:href="@{/login}" aria-label="Guardar en favoritos (requiere iniciar sesión)">
+                            <i class="bi bi-heart"></i>
+                        </a>
+                        <div class="portada" th:classappend="'portada--' + ${libro.portada}">
+                            <span class="portada__estrella">✦</span>
+                            <span class="portada__titulo" th:text="${libro.titulo}">Título</span>
+                            <span class="portada__linea"></span>
+                            <span class="portada__autor" th:text="${libro.autor}">Autor</span>
+                        </div>
+                    </div>
+                    <div class="tarjeta__cuerpo">
+                        <p class="tarjeta__meta" th:text="${libro.categoria} + ' · ' + ${libro.anio}">Literatura · 1967</p>
+                        <h3 class="tarjeta__titulo" th:text="${libro.titulo}">Título</h3>
+                        <p class="tarjeta__autor" th:text="${libro.autor}">Autor</p>
+                        <div class="tarjeta__pie">
+                            <span class="estado estado--disponible" th:if="${libro.disponibles > 0}"
+                                  th:text="${libro.disponibles == 1 ? '1 disponible' : libro.disponibles + ' disponibles'}">3 disponibles</span>
+                            <span class="estado estado--prestamo" th:unless="${libro.disponibles > 0}">En préstamo</span>
+                            <a class="tarjeta__ver" th:href="@{/catalogo/{id}(id=${libro.id})}"
+                               th:attr="aria-label=|Ver ${libro.titulo}|"><i class="bi bi-arrow-up-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== MISIÓN ===== -->
+    <section class="mision">
+        <div class="contenedor mision__interior">
+            <div class="mision__icono"><i class="bi bi-book"></i></div>
+            <div class="mision__texto">
+                <p class="sobretitulo">Más que libros</p>
+                <h2 class="titulo">Un patrimonio vivo, abierto para todos.</h2>
+                <p>Protegemos nuestro legado cultural y lo ponemos al alcance de cada persona. Porque una sociedad que lee, imagina un futuro mejor.</p>
+            </div>
+            <a class="boton boton--secundario" th:href="@{/nosotros}">Conoce nuestra misión <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

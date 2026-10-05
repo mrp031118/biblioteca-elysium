@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Lectores')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('lectores')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Lectores')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Consulta · Lectores</p>
+                    <h1 class="ltitulo">Lectores</h1>
+                    <p class="lsub">Consulta el estado de la cuenta de un lector, sus préstamos, reservas y multas. Esta pantalla es solo de consulta.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-people"></i></span>
+                    <span class="lstat__etiqueta">Lectores registrados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.total, 2)}">06</strong>
+                    <small>Cuentas en el sistema</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-person-check"></i></span>
+                    <span class="lstat__etiqueta">Cuentas activas</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.activos, 2)}">03</strong>
+                    <small>Pueden pedir préstamos</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-lock"></i></span>
+                    <span class="lstat__etiqueta">Cuentas bloqueadas</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.bloqueados, 2)}">02</strong>
+                    <small th:text="${resumen.conMulta} + (${resumen.conMulta == 1} ? ' lector con multa pendiente' : ' lectores con multa pendiente')">3 lectores con multa pendiente</small>
+                </article>
+            </section>
+
+            <div class="izona">
+                <!-- Búsqueda y filtros -->
+                <form class="rbuscar" th:action="@{/recepcion/lectores}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="filtro" th:if="${filtro != null}" th:value="${filtro}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}" autofocus
+                               placeholder="Buscar por nombre, DNI, N° de lector o correo…" aria-label="Buscar lectores">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/lectores}">Limpiar</a>
+                    </div>
+                </form>
+
+                <nav class="ifiltros" aria-label="Filtrar lectores">
+                    <a th:href="@{/recepcion/lectores}" th:classappend="${filtro == null} ? 'activo'">Todos</a>
+                    <a th:href="@{/recepcion/lectores(filtro='ACTIVOS')}" th:classappend="${filtro == 'ACTIVOS'} ? 'activo'">Activos</a>
+                    <a th:href="@{/recepcion/lectores(filtro='BLOQUEADOS')}" th:classappend="${filtro == 'BLOQUEADOS'} ? 'activo'">Bloqueados</a>
+                    <a th:href="@{/recepcion/lectores(filtro='CON_MULTA')}" th:classappend="${filtro == 'CON_MULTA'} ? 'activo'">Con multa</a>
+                </nav>
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo">Resultados</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Lectores</h2>
+                        </div>
+                        <span class="lcontador" th:text="${#lists.size(lectores)} + (${#lists.size(lectores)} == 1 ? ' lector' : ' lectores')">6 lectores</span>
+                    </header>
+
+                    <div class="mscroll" th:if="${!lectores.isEmpty()}">
+                        <table class="mtabla">
+                            <thead>
+                            <tr><th>Lector</th><th>Cuenta</th><th class="mnum">Préstamos</th><th class="mnum">Multa pendiente</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="l : ${lectores}">
+                                <td><strong th:text="${l.nombre}">Lucía Ramos</strong>
+                                    <small th:text="${l.numeroLector} + ' · DNI ' + ${l.dni}">BN-2024-03310 · DNI 72589631</small></td>
+                                <td>
+                                    <span class="mbadge mbadge--aldia" th:if="${l.estado == 'ACTIVO'}"><i class="bi bi-check-circle-fill"></i> Activo</span>
+                                    <span class="mbadge mbadge--bloqueado" th:if="${l.estado == 'BLOQUEADO'}"><i class="bi bi-lock-fill"></i> Bloqueado</span>
+                                    <span class="mbadge mbadge--bloqueado" th:if="${l.estado == 'BLOQUEADO_PERMANENTE'}"><i class="bi bi-slash-circle-fill"></i> Bloqueo permanente</span>
+                                    <span class="mbadge mbadge--gris" th:if="${l.estado == 'INACTIVO'}">Inactivo</span>
+                                </td>
+                                <td class="mnum"><span th:text="${l.prestamosActivos} + ' de 3'">1 de 3</span>
+                                    <small th:if="${l.prestamosActivos >= 3}">Tope alcanzado</small></td>
+                                <td class="mnum">
+                                    <strong th:if="${l.tieneDeuda()}" th:text="'S/ ' + ${#numbers.formatDecimal(l.deuda, 1, 2)}">S/ 16.00</strong>
+                                    <span th:unless="${l.tieneDeuda()}">—</span>
+                                </td>
+                                <td class="mnum">
+                                    <a class="boton boton--secundario rboton" th:href="@{/recepcion/lectores(q=${q}, filtro=${filtro}, ver=${l.id})}">
+                                        Ver ficha <i class="bi bi-arrow-right"></i></a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="lvacio" th:if="${lectores.isEmpty()}">
+                        <i class="bi bi-person-x"></i>
+                        <p>No se encontró ningún lector con esa búsqueda.</p>
+                    </div>
+                </article>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ficha del lector ===================== -->
+<div class="modal fade vmodal" id="modalLector" tabindex="-1" aria-labelledby="modalLectorTitulo" aria-hidden="true"
+     th:if="${detalle != null}" data-abrir="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Ficha del lector</p>
+                    <h2 class="lcard__titulo" id="modalLectorTitulo" th:text="${detalle.lector.nombre}">Lucía Ramos</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="vficha" style="margin-top:20px">
+                    <span class="vficha__avatar" th:text="${detalle.lector.iniciales()}">LR</span>
+                    <div class="vficha__datos">
+                        <p class="vficha__etiqueta">Estado de la cuenta</p>
+                        <h3 th:text="${detalle.lector.numeroLector}">BN-2024-03310</h3>
+                        <span class="mbadge mbadge--aldia" th:if="${detalle.lector.estado == 'ACTIVO'}"><i class="bi bi-check-circle-fill"></i> Activo</span>
+                        <span class="mbadge mbadge--bloqueado" th:if="${detalle.lector.estado == 'BLOQUEADO'}"><i class="bi bi-lock-fill"></i> Bloqueado</span>
+                        <span class="mbadge mbadge--bloqueado" th:if="${detalle.lector.estado == 'BLOQUEADO_PERMANENTE'}"><i class="bi bi-slash-circle-fill"></i> Bloqueo permanente</span>
+                        <span class="mbadge mbadge--gris" th:if="${detalle.lector.estado == 'INACTIVO'}">Inactivo</span>
+                    </div>
+                </div>
+
+                <div class="vaviso vaviso--error" th:if="${detalle.lector.estado == 'BLOQUEADO'}">
+                    <i class="bi bi-lock"></i>
+                    <div><h3>Cuenta bloqueada por retraso</h3><p>Se desbloquea al devolver el libro y cobrar la multa pendiente.</p></div>
+                </div>
+                <div class="vaviso vaviso--error" th:if="${detalle.lector.estado == 'BLOQUEADO_PERMANENTE'}">
+                    <i class="bi bi-slash-circle"></i>
+                    <div><h3>Bloqueo permanente</h3><p>Es su segundo bloqueo. Cobrar la multa no lo levanta: solo el Administrador puede revertirlo.</p></div>
+                </div>
+                <div class="vaviso vaviso--multa" th:if="${detalle.lector.tieneDeuda()}">
+                    <i class="bi bi-receipt"></i>
+                    <div><h3 th:text="'Multa pendiente: S/ ' + ${#numbers.formatDecimal(detalle.lector.deuda, 1, 2)}">Multa pendiente</h3>
+                        <p>Se cobra en la pantalla de Multas.</p></div>
+                </div>
+
+                <dl class="idatos">
+                    <div><small>DNI</small><strong th:text="${detalle.lector.dni}">72589631</strong></div>
+                    <div><small>Teléfono</small><strong th:text="${detalle.lector.telefono}">987654321</strong></div>
+                    <div><small>Correo</small><strong th:text="${detalle.lector.correo}">correo@ejemplo.com</strong></div>
+                    <div><small>Registrado el</small><strong th:text="${detalle.lector.registroTexto}">1 ene 2025</strong></div>
+                    <div><small>Préstamos abiertos</small><strong th:text="${detalle.lector.prestamosActivos} + ' de 3'">1 de 3</strong></div>
+                    <div><small>Veces bloqueado</small><strong th:text="${detalle.lector.vecesBloqueado}">0</strong></div>
+                </dl>
+
+                <p class="isub">Préstamos abiertos</p>
+                <div class="mscroll" style="margin-top:8px" th:if="${!detalle.prestamos.isEmpty()}">
+                    <table class="mtabla mtabla--modal">
+                        <thead><tr><th>Libro</th><th>Prestado</th><th>Devolver el</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${detalle.prestamos}">
+                            <td><strong th:text="${p.titulo}">La ciudad y los perros</strong>
+                                <small th:text="${p.autor} + ' · Ejemplar ' + ${p.codigoEjemplar}">Mario Vargas Llosa · Ejemplar LB-0413</small></td>
+                            <td th:text="${p.prestamoTexto}">9 sep 2026</td>
+                            <td th:text="${p.limiteTexto}">30 sep 2026</td>
+                            <td>
+                                <span class="mbadge mbadge--aldia" th:if="${p.estado == 'ACTIVO'}">Al día</span>
+                                <span class="mbadge mbadge--bloqueado" th:if="${p.estado == 'VENCIDO'}"
+                                      th:text="'Vencido · ' + ${p.diasRetraso} + (${p.diasRetraso == 1} ? ' día' : ' días')">Vencido</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="ivacio" th:if="${detalle.prestamos.isEmpty()}">No tiene préstamos abiertos.</p>
+
+                <p class="isub">Reservas en curso</p>
+                <div class="mscroll" style="margin-top:8px" th:if="${!detalle.reservas.isEmpty()}">
+                    <table class="mtabla mtabla--modal">
+                        <thead><tr><th>Libro</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${detalle.reservas}">
+                            <td><strong th:text="${r.titulo}">Rayuela</strong><small th:text="${r.autor}">Julio Cortázar</small></td>
+                            <td>
+                                <span class="mbadge mbadge--info" th:if="${r.estado == 'EN_COLA'}" th:text="'En cola · puesto #' + ${r.posicion}">En cola</span>
+                                <span class="mbadge mbadge--aviso" th:if="${r.estado == 'DISPONIBLE'}" th:text="'Listo para recoger hasta el ' + ${r.venceTexto}">Listo</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="ivacio" th:if="${detalle.reservas.isEmpty()}">No tiene reservas.</p>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cerrar</button>
+                <a class="boton boton--secundario" th:if="${detalle.lector.tieneDeuda()}"
+                   th:href="@{/recepcion/multas(q=${detalle.lector.dni})}">Ir a Multas <i class="bi bi-receipt"></i></a>
+                <a class="boton boton--primario" th:if="${detalle.lector.estado == 'ACTIVO'}"
+                   th:href="@{/recepcion/prestamos(lector=${detalle.lector.numeroLector})}">Nuevo préstamo <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/consulta.js}"></script>
+</body>
+</html>

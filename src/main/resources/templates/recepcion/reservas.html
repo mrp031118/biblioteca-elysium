@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Reservas')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('reservas')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Reservas')}"></header>
+
+        <main class="lcontenido">
+
+            <!-- Resultado de una acción -->
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}">
+                <i class="bi bi-check-circle"></i>
+                <p th:text="${mensaje}">Listo.</p>
+            </div>
+            <div class="lalerta lalerta--error" th:if="${error != null}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p th:text="${error}">No se pudo completar la acción.</p>
+            </div>
+
+            <!-- Hay reservas vencidas sin liberar -->
+            <div class="lalerta lalerta--aviso" th:if="${resumen.vencidas > 0}">
+                <i class="bi bi-hourglass-bottom"></i>
+                <p><strong th:text="${resumen.vencidas} + (${resumen.vencidas == 1} ? ' reserva venció' : ' reservas vencieron')">1 reserva venció</strong>
+                    sin que el lector la recogiera. Libera el ejemplar para que pase al siguiente de la cola.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Ventanilla · Reservas</p>
+                    <h1 class="ltitulo">Reservas</h1>
+                    <p class="lsub">Revisa la cola de cada libro y entrega los ejemplares apartados dentro de sus 24 horas.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-bookmark-check"></i></span>
+                    <span class="lstat__etiqueta">Por recoger</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.porRecoger, 2)}">02</strong>
+                    <small>Reservas listas para entregar</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="lstat__etiqueta">Vencen hoy</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.vencenHoy, 2)}">01</strong>
+                    <small>Su plazo de 24 horas termina hoy</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-people"></i></span>
+                    <span class="lstat__etiqueta">En cola de espera</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.enCola, 2)}">05</strong>
+                    <small>Lectores esperando un ejemplar</small>
+                </article>
+            </section>
+
+            <!-- Búsqueda -->
+            <form class="rbuscar" th:action="@{/recepcion/reservas}" method="get" role="search" autocomplete="off">
+                <div class="vcampo__caja">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" th:value="${q}"
+                           placeholder="Buscar por título, nombre del lector, N° de lector o DNI…"
+                           aria-label="Buscar reservas">
+                    <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/reservas}">Limpiar</a>
+                </div>
+            </form>
+
+            <!-- ===================== Listas para entregar ===================== -->
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Dentro de las 24 horas</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Listas para entregar</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(listas)} + (${#lists.size(listas)} == 1 ? ' reserva' : ' reservas')">3 reservas</span>
+                </header>
+
+                <ul class="llista" th:if="${!listas.isEmpty()}">
+                    <li class="rreserva" th:each="r : ${listas}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${r.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${r.titulo}">Título</b><small th:text="${r.autor}">Autor</small>
+                        </div>
+
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${r.titulo}">La ciudad y los perros</h3>
+                            <p class="lprestamo__autor" th:text="${r.autor}">Mario Vargas Llosa</p>
+                            <p class="rreserva__lector">
+                                <strong th:text="${r.lector}">Lucía Ramos</strong>
+                                <span th:text="' · ' + ${r.numeroLector} + ' · DNI ' + ${r.dni}">· BN-2024-03310 · DNI 72589631</span>
+                            </p>
+                            <p class="lprestamo__fecha"><i class="bi bi-calendar3"></i>
+                                Reservado el <span th:text="${r.fechaReservaTexto}">1 oct 2026</span></p>
+                        </div>
+
+                        <!-- Tiempo que le queda para recogerlo -->
+                        <div class="rtiempo" th:if="${!r.vencida}" th:classappend="${r.venceHoy} ? 'rtiempo--hoy'">
+                            <small th:text="${r.venceHoy} ? 'Vence hoy' : 'Tiempo para recogerlo'">Tiempo para recogerlo</small>
+                            <strong class="lcuenta" th:attr="data-vence=${r.venceIso}">24:00:00</strong>
+                            <span th:text="'Hasta el ' + ${r.venceTexto}">Hasta el 4 oct, 14:30</span>
+                        </div>
+                        <div class="rtiempo rtiempo--vencida" th:if="${r.vencida}">
+                            <small>Plazo vencido</small>
+                            <strong>Sin recoger</strong>
+                            <span th:text="'Venció el ' + ${r.venceTexto}">Venció el 3 oct, 12:30</span>
+                        </div>
+
+                        <!-- Acción -->
+                        <div class="raccion">
+                            <!-- Entregar = registrar el préstamo: la reserva pasa a COMPLETADA -->
+                            <a class="boton boton--primario rboton" th:if="${!r.vencida}"
+                               th:href="@{/recepcion/prestamos(lector=${r.numeroLector})}">
+                                Entregar <i class="bi bi-arrow-right"></i></a>
+
+                            <form th:if="${r.vencida}" th:action="@{/recepcion/reservas/{id}/liberar(id=${r.id})}" method="post"
+                                  onsubmit="return confirm('¿Liberar este ejemplar? La reserva se cancela y pasa al siguiente de la cola.');">
+                                <button type="submit" class="boton boton--secundario rboton">
+                                    Liberar <i class="bi bi-arrow-repeat"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${listas.isEmpty()}">
+                    <i class="bi bi-bookmark-check"></i>
+                    <p th:text="${q != null and !q.isBlank()} ? 'No hay reservas listas con esa búsqueda.' : 'No hay reservas listas para entregar en este momento.'">No hay reservas listas.</p>
+                </div>
+            </article>
+
+            <!-- ===================== Cola de espera por libro ===================== -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">En espera de un ejemplar</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Cola de espera por libro</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(colas)} + (${#lists.size(colas)} == 1 ? ' libro' : ' libros')">3 libros</span>
+                </header>
+
+                <div class="rcola" th:each="c : ${colas}">
+                    <div class="rcola__cab">
+                        <div class="portada-mini" th:classappend="'portada--' + ${c.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${c.titulo}">Título</b><small th:text="${c.autor}">Autor</small>
+                        </div>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${c.titulo}">Rayuela</h3>
+                            <p class="lprestamo__autor" th:text="${c.autor}">Julio Cortázar</p>
+                        </div>
+                        <span class="lchip lchip--proximo"
+                              th:text="${#lists.size(c.reservas)} + (${#lists.size(c.reservas)} == 1 ? ' en cola' : ' en cola')">3 en cola</span>
+                    </div>
+
+                    <ul class="rcola__lista">
+                        <li class="rcola__fila" th:each="r : ${c.reservas}">
+                            <span class="rpos" th:text="'#' + ${r.posicion}">#1</span>
+                            <div class="rcola__datos">
+                                <strong th:text="${r.lector}">Andrea Torres</strong>
+                                <span th:text="${r.numeroLector} + ' · DNI ' + ${r.dni} + ' · reservó el ' + ${r.fechaReservaTexto}">BN-2024-01177 · DNI 73456789 · reservó el 28 sep 2026</span>
+                            </div>
+                            <form th:action="@{/recepcion/reservas/{id}/cancelar(id=${r.id})}" method="post"
+                                  onsubmit="return confirm('¿Cancelar esta reserva? Los que esperan detrás subirán un puesto.');">
+                                <button type="submit" class="lcancelar">Cancelar</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="lvacio" th:if="${colas.isEmpty()}">
+                    <i class="bi bi-people"></i>
+                    <p th:text="${q != null and !q.isBlank()} ? 'No hay lectores en cola con esa búsqueda.' : 'No hay lectores esperando ningún libro.'">No hay lectores esperando.</p>
+                </div>
+            </article>
+
+            <!-- Cómo funciona -->
+            <div class="lalerta lalerta--info lalerta--sep">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                    <p><strong>Cómo funcionan las reservas</strong></p>
+                    <p class="lalerta__sub">Cuando se devuelve un libro con cola, el primero de la fila tiene 24 horas para recogerlo.
+                        Para entregarlo, usa <em>Entregar</em>: se abre un nuevo préstamo con el lector ya identificado y la reserva pasa a completada.
+                        Si no llega a tiempo, usa <em>Liberar</em> y el ejemplar pasa al siguiente.</p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

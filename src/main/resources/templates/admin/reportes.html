@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Reportes y análisis')}"></head>
+<body class="lector adm">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+
+<div class="adm-app">
+
+    <aside th:replace="~{fragments/admin :: menu('reportes')}"></aside>
+
+    <div class="adm-principal">
+        <header th:replace="~{fragments/admin :: barra('Reportes y análisis')}"></header>
+
+        <main class="adm-contenido">
+
+            <section class="adm-cab">
+                <div>
+                    <p class="adm-sobre">Administración · Análisis</p>
+                    <h1 class="adm-titulo">Reportes y análisis</h1>
+                    <p class="adm-sub">Datos que ayudan a hacer crecer nuestra comunidad lectora.</p>
+                </div>
+                <a class="adm-btn adm-btn--claro" href="#desempeno">Consultar reporte <i class="bi bi-file-earmark-bar-graph"></i></a>
+            </section>
+
+            <!-- KPI -->
+            <section class="adm-kpis">
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--azul"><i class="bi bi-journal-check"></i></span>
+                    <span class="adm-kpi__etq">Préstamos este mes</span>
+                    <strong th:text="${resumen.prestamosMes}">57</strong>
+                    <small th:text="${resumen.variacionPrestamos}">+12.8% vs. mes anterior</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--verde"><i class="bi bi-people"></i></span>
+                    <span class="adm-kpi__etq">Lectores nuevos</span>
+                    <strong th:text="${resumen.lectoresNuevos}">14</strong>
+                    <small th:text="${resumen.variacionLectores}">+6.4% este mes</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--naranja"><i class="bi bi-box-arrow-in-down-left"></i></span>
+                    <span class="adm-kpi__etq">Devoluciones</span>
+                    <strong th:text="${resumen.devoluciones}">50</strong>
+                    <small th:text="${resumen.puntualidad}">91.4% a tiempo</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--lila"><i class="bi bi-calendar-check"></i></span>
+                    <span class="adm-kpi__etq">Reservas activas</span>
+                    <strong th:text="${resumen.reservasActivas}">4</strong>
+                    <small>En lista de espera</small>
+                </article>
+            </section>
+
+            <!-- Tendencia + ranking -->
+            <section class="adm-fila">
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Tendencia mensual</p>
+                            <h2 class="adm-card__titulo">Préstamos activos</h2>
+                        </div>
+                    </header>
+                    <div class="adm-leyenda"><span><i></i>Préstamos</span><span><i class="claro"></i>Devoluciones</span></div>
+                    <div class="adm-barras" role="img" aria-label="Préstamos y devoluciones por mes">
+                        <div class="adm-barras__col" th:each="p : ${actividad}">
+                            <div class="adm-barras__par">
+                                <i class="adm-barra" th:style="|height:${p.altoPrestamos}%|" th:title="${p.prestamos} + ' préstamos'"></i>
+                                <i class="adm-barra claro" th:style="|height:${p.altoDevoluciones}%|" th:title="${p.devoluciones} + ' devoluciones'"></i>
+                            </div>
+                            <span th:text="${p.mes}">Ene</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Ranking de colección</p>
+                            <h2 class="adm-card__titulo">Más solicitados</h2>
+                        </div>
+                    </header>
+                    <ul class="adm-rank">
+                        <li th:each="l : ${solicitados}">
+                            <span class="adm-rank__num" th:text="${#numbers.formatInteger(l.puesto, 2)}">01</span>
+                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
+                            <div class="adm-rank__datos"><h4 th:text="${l.titulo}">Cien años de soledad</h4><p th:text="${l.autor}">Gabriel García Márquez</p></div>
+                            <span class="adm-rank__cifra" th:text="${l.prestamos} + ' préstamos'">42 préstamos</span>
+                        </li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- Por sección -->
+            <article class="adm-card">
+                <header class="adm-card__cab">
+                    <div>
+                        <p class="adm-card__sobre">Intereses de la comunidad</p>
+                        <h2 class="adm-card__titulo">Préstamos por sección</h2>
+                    </div>
+                </header>
+                <ul class="adm-hbarras">
+                    <li th:each="s : ${secciones}">
+                        <span th:text="${s.nombre}">Literatura</span>
+                        <div class="adm-hbarras__pista"><i th:style="|width:${s.porcentaje}%|"></i></div>
+                        <strong th:text="${s.porcentaje} + '%'">46%</strong>
+                    </li>
+                </ul>
+            </article>
+
+            <!-- Desempeño por turno -->
+            <section id="desempeno">
+                <header class="adm-card__cab" style="margin-top:36px">
+                    <div>
+                        <p class="adm-card__sobre">Desempeño del personal</p>
+                        <h2 class="adm-card__titulo">Por turno</h2>
+                    </div>
+                </header>
+                <div class="adm-turnos">
+                    <article class="adm-turno" th:each="t : ${turnos}">
+                        <header>
+                            <h3 th:text="${t.nombre}">Mañana</h3>
+                            <span class="adm-badge adm-badge--info"><i class="bi bi-clock"></i> <span th:text="${t.horario}">08:00 – 14:00</span></span>
+                        </header>
+                        <dl class="adm-turno__datos">
+                            <div><small>Recepcionistas</small><strong th:text="${t.recepcionistas}">2</strong></div>
+                            <div><small>Préstamos</small><strong th:text="${t.prestamos}">30</strong></div>
+                            <div><small>Devoluciones</small><strong th:text="${t.devoluciones}">26</strong></div>
+                            <div><small>Multas cobradas</small><strong th:text="${t.multasCobradas} + ' · S/ ' + ${#numbers.formatDecimal(t.montoCobrado, 1, 2)}">4 · S/ 44.00</strong></div>
+                            <div><small>Ejemplares ingresados</small><strong th:text="${t.ejemplares}">8</strong></div>
+                        </dl>
+                    </article>
+                </div>
+
+                <!-- Desempeño por recepcionista -->
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Registro por persona</p>
+                            <h2 class="adm-card__titulo">Por recepcionista</h2>
+                        </div>
+                    </header>
+                    <div class="adm-scroll">
+                        <table class="adm-tabla">
+                            <thead>
+                            <tr><th>Recepcionista</th><th>Turno</th><th class="num">Préstamos</th><th class="num">Devoluciones</th>
+                                <th class="num">Multas cobradas</th><th class="num">Monto cobrado</th><th class="num">Ejemplares</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${recepcionistas}">
+                                <td><strong th:text="${r.nombre}">María Quispe</strong>
+                                    <div class="adm-libro"><small th:text="${r.dias}">Lun a Vie</small></div></td>
+                                <td><span class="adm-badge adm-badge--gris" th:text="${r.turno}">Mañana</span></td>
+                                <td class="num" th:text="${r.prestamos}">21</td>
+                                <td class="num" th:text="${r.devoluciones}">18</td>
+                                <td class="num" th:text="${r.multasCobradas}">3</td>
+                                <td class="num"><strong th:text="'S/ ' + ${#numbers.formatDecimal(r.montoCobrado, 1, 2)}">S/ 36.00</strong></td>
+                                <td class="num" th:text="${r.ejemplares}">6</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="adm-velo" data-adm-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

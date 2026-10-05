@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Préstamos')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('prestamos')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Préstamos y devoluciones')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Ventanilla · Operaciones</p>
+                    <h1 class="ltitulo">Préstamos y devoluciones</h1>
+                    <p class="lsub">Gestiona el movimiento de ejemplares de forma ágil y segura.</p>
+                </div>
+            </section>
+
+            <div th:replace="~{fragments/ventanilla :: pestanas('prestamo')}"></div>
+
+            <div class="vgrid">
+
+                <!-- ================= COLUMNA PRINCIPAL ================= -->
+                <div class="vcolumna">
+
+                    <!-- Préstamo registrado -->
+                    <div class="lalerta lalerta--ok" th:if="${registrado != null}">
+                        <i class="bi bi-check-circle"></i>
+                        <p><strong>Préstamo registrado.</strong>
+                            «<span th:text="${registrado.titulo}">Cien años de soledad</span>» para
+                            <span th:text="${registrado.lector}">María González</span>.
+                            Debe devolverlo el <strong th:text="${registrado.fechaLimiteTexto}">24 oct 2026</strong>.
+                            El ejemplar <span th:text="${registrado.codigoBarras}">BIB-000101</span> quedó marcado como prestado.</p>
+                    </div>
+
+                    <!-- Paso 1: identificación (el paso 2 se muestra en la ventana emergente de abajo) -->
+                    <article class="lcard">
+                        <p class="sobretitulo">Paso 01 — Identificación</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Datos del préstamo</h2>
+
+                        <form th:action="@{/recepcion/prestamos/verificar}" method="post" autocomplete="off">
+
+                            <div class="vcampo">
+                                <label for="lector">Código QR del lector</label>
+                                <div class="vcampo__caja">
+                                    <i class="bi bi-qr-code-scan"></i>
+                                    <input type="text" id="lector" name="lector" required
+                                           th:attr="autofocus=${lectorBuscado == null} ? 'autofocus' : null"
+                                           th:value="${lectorBuscado}" data-siguiente="ejemplar"
+                                           placeholder="Escanea o ingresa el número de lector o el DNI">
+                                    <button type="button" class="vcampo__camara" data-escanear="lector" aria-label="Escanear con la cámara" hidden>
+                                        <i class="bi bi-camera"></i> Cámara</button>
+                                </div>
+                            </div>
+
+                            <div class="vcampo">
+                                <label for="ejemplar">Código de barras del ejemplar o ISBN</label>
+                                <div class="vcampo__caja">
+                                    <i class="bi bi-upc-scan"></i>
+                                    <input type="text" id="ejemplar" name="ejemplar" required
+                                           th:attr="autofocus=${lectorBuscado != null and ejemplarBuscado == null} ? 'autofocus' : null"
+                                           th:value="${ejemplarBuscado}"
+                                           placeholder="Escanea la etiqueta de la copia, o ingresa el ISBN">
+                                    <button type="button" class="vcampo__camara" data-escanear="ejemplar" aria-label="Escanear con la cámara" hidden>
+                                        <i class="bi bi-camera"></i> Cámara</button>
+                                </div>
+                            </div>
+
+                            <p class="vnota">
+                                <i class="bi bi-upc-scan"></i>
+                                <span>Con un lector de código de barras, solo haz clic en el campo y escanea: al terminar pasa solo al siguiente,
+                                    y al escanear el ejemplar se abre la verificación. Si escribes el ISBN, el sistema elige una copia disponible de ese título.</span>
+                            </p>
+
+                            <button type="submit" class="boton boton--primario vboton">
+                                Verificar datos <i class="bi bi-arrow-right"></i></button>
+                        </form>
+                    </article>
+                </div>
+
+                <!-- ================= COLUMNA LATERAL ================= -->
+                <aside class="vlateral">
+                    <article class="lcard">
+                        <p class="sobretitulo">Flujo de ventanilla</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Rápido y sencillo.</h2>
+
+                        <ol class="vpasos">
+                            <li>
+                                <span class="vpasos__num">01</span>
+                                <div><h3>Identifica al lector</h3><p>Escanea su credencial digital o escribe su N° de lector o DNI.</p></div>
+                            </li>
+                            <li>
+                                <span class="vpasos__num">02</span>
+                                <div><h3>Escanea el ejemplar</h3><p>Usa el código de barras de la copia (o el ISBN del título).</p></div>
+                            </li>
+                            <li>
+                                <span class="vpasos__num">03</span>
+                                <div><h3>Revisa y confirma</h3><p>Se abre una ventana con las reglas revisadas, el plazo calculado y el botón para confirmar.</p></div>
+                            </li>
+                        </ol>
+                    </article>
+
+                    <div class="raviso raviso--reserva vregla">
+                        <i class="bi bi-info-circle"></i>
+                        <div>
+                            <h3>Reglas del préstamo</h3>
+                            <ul>
+                                <li>Máximo 3 libros físicos por lector, sin repetir el título.</li>
+                                <li>Plazo: hasta 200 págs. = 7 días · 201 a 400 = 14 días · más de 400 = 21 días.</li>
+                                <li>Multa de S/ 4 por día de retraso. A los 3 días la cuenta se bloquea.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<!-- ===== Paso 2: verificación del préstamo (ventana emergente) ===== -->
+<div class="modal fade vmodal" id="modalPrestamo" tabindex="-1" aria-labelledby="modalPrestamoTitulo" aria-hidden="true"
+     th:if="${verificacion != null}">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Paso 02 — Verificación</p>
+                    <h2 class="lcard__titulo lcard__titulo--grande" id="modalPrestamoTitulo">Revisa y confirma</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="vresumen">
+
+                    <div class="vficha" th:if="${verificacion.lector != null}">
+                        <span class="vficha__avatar" th:text="${verificacion.lector.iniciales}">MG</span>
+                        <div class="vficha__datos">
+                            <p class="vficha__etiqueta">Lector</p>
+                            <h3 th:text="${verificacion.lector.nombreCompleto}">María González</h3>
+                            <p th:text="${verificacion.lector.numeroLector} + ' · DNI ' + ${verificacion.lector.dni}">BN-2022-08471 · DNI 70123456</p>
+                            <span class="lchip lchip--plazo" th:if="${verificacion.lector.estado == 'ACTIVO'}">Cuenta activa</span>
+                            <span class="lchip lchip--proximo" th:if="${verificacion.lector.estado == 'BLOQUEADO'}">Cuenta bloqueada</span>
+                            <span class="lchip lchip--vencido" th:if="${verificacion.lector.estado == 'BLOQUEADO_PERMANENTE'}">Bloqueo permanente</span>
+                            <span class="lchip lchip--vencido" th:if="${verificacion.lector.estado == 'INACTIVO'}">Cuenta inactiva</span>
+                        </div>
+                    </div>
+
+                    <div class="vficha" th:if="${verificacion.ejemplar != null}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${verificacion.ejemplar.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${verificacion.ejemplar.titulo}">Título</b><small th:text="${verificacion.ejemplar.autor}">Autor</small>
+                        </div>
+                        <div class="vficha__datos">
+                            <p class="vficha__etiqueta">Ejemplar</p>
+                            <h3 th:text="${verificacion.ejemplar.titulo}">Cien años de soledad</h3>
+                            <p th:text="${verificacion.ejemplar.autor}">Gabriel García Márquez</p>
+                            <p th:text="${verificacion.ejemplar.codigoBarras} + ' · ' + ${verificacion.ejemplar.paginas} + ' págs.'">BIB-000101 · 471 págs.</p>
+                            <p th:text="${verificacion.ejemplar.ubicacion}">Estante A-2 · Literatura</p>
+                        </div>
+                    </div>
+                </div>
+
+                <ul class="vchecks">
+                    <li class="vcheck" th:each="c : ${verificacion.controles}" th:classappend="'vcheck--' + ${#strings.toLowerCase(c.tipo)}">
+                        <i class="bi" th:classappend="${c.tipo == 'OK'} ? 'bi-check-circle-fill' : (${c.tipo == 'ERROR'} ? 'bi-x-circle-fill' : 'bi-exclamation-triangle-fill')"></i>
+                        <span th:text="${c.texto}">Control</span>
+                    </li>
+                </ul>
+
+                <div class="vplazo" th:if="${verificacion.valido}">
+                    <div>
+                        <small>Plazo de devolución</small>
+                        <strong th:text="${verificacion.plazoDias} + ' días'">14 días</strong>
+                        <span th:text="'Según las ' + ${verificacion.ejemplar.paginas} + ' páginas del libro'">Según las 471 páginas del libro</span>
+                    </div>
+                    <div class="vplazo__fecha">
+                        <small>Devolver el</small>
+                        <strong th:text="${verificacion.fechaLimiteTexto}">24 oct 2026</strong>
+                    </div>
+                </div>
+
+                <p class="vayuda" th:unless="${verificacion.valido}">
+                    Corrige lo marcado en rojo para poder registrar el préstamo.</p>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Corregir datos</button>
+                <form th:action="@{/recepcion/prestamos/confirmar}" method="post">
+                    <input type="hidden" name="lector" th:value="${lectorBuscado}">
+                    <input type="hidden" name="ejemplar" th:value="${ejemplarBuscado}">
+                    <button type="submit" class="boton boton--primario" th:disabled="${!verificacion.valido}">
+                        Confirmar préstamo <i class="bi bi-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ventana para escanear con la cámara -->
+<div class="modal fade" id="modalEscaner" tabindex="-1" aria-labelledby="escanerTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-6" id="escanerTitulo">Escanear con la cámara</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lectorCamara" class="vcamara"></div>
+                <p id="escanerMensaje" class="vayuda">Apunta la cámara al código QR o al código de barras.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/ventanilla.js}"></script>
+
+<!-- Si hay una verificación, la ventana se abre sola -->
+<script th:if="${verificacion != null}">
+(function () {
+    var el = document.getElementById('modalPrestamo');
+    if (!el || typeof bootstrap === 'undefined') { return; }
+    el.addEventListener('hidden.bs.modal', function () {
+        var campo = document.getElementById('lector');
+        if (campo) { campo.focus(); campo.select(); }
+    });
+    bootstrap.Modal.getOrCreateInstance(el).show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Historial de lectura')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('historial')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Historial de lectura')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}">
+                <i class="bi bi-check-circle"></i>
+                <p th:text="${mensaje}">Borramos tu historial de lectura.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Historial</p>
+                    <h1 class="ltitulo">Historial de lectura</h1>
+                    <p class="lsub">Los libros que has consultado, del más reciente al más antiguo.</p>
+                </div>
+                <form th:action="@{/lector/historial/borrar}" method="post" th:if="${totalLibros > 0}"
+                      onsubmit="return confirm('¿Borrar todo tu historial de lectura? Esta acción no se puede deshacer.');">
+                    <button type="submit" class="boton boton--secundario">Borrar historial <i class="bi bi-trash3"></i></button>
+                </form>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-book"></i></span>
+                    <span class="lstat__etiqueta">Libros consultados</span>
+                    <strong th:text="${totalLibros}">4</strong>
+                    <small>Títulos distintos</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-eye"></i></span>
+                    <span class="lstat__etiqueta">Consultas en total</span>
+                    <strong th:text="${totalConsultas}">7</strong>
+                    <small>Cada vez que abres un libro</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-clock-history"></i></span>
+                    <span class="lstat__etiqueta">Última lectura</span>
+                    <strong class="lstat__texto" th:text="${ultima != null} ? ${ultima.titulo} : '—'">El Aleph</strong>
+                    <small th:text="${ultima != null} ? ${ultima.ultimaConsultaTexto} : 'Aún no has consultado libros'">1 oct 2026, 14:30</small>
+                </article>
+            </section>
+
+            <!-- Lista -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Tus lecturas</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Libros consultados</h2>
+                    </div>
+                    <nav class="lfiltros" aria-label="Filtrar por formato">
+                        <a class="chip" th:href="@{/lector/historial(formato='TODOS')}"
+                           th:classappend="${formato == 'TODOS'} ? 'chip--activo'">Todos</a>
+                        <a class="chip" th:href="@{/lector/historial(formato='EN_LINEA')}"
+                           th:classappend="${formato == 'EN_LINEA'} ? 'chip--activo'">En línea</a>
+                        <a class="chip" th:href="@{/lector/historial(formato='FISICO')}"
+                           th:classappend="${formato == 'FISICO'} ? 'chip--activo'">Físicos</a>
+                    </nav>
+                </header>
+
+                <ul class="llista" th:if="${!lecturas.isEmpty()}">
+                    <li class="lprestamo" th:each="h : ${lecturas}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${h.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${h.titulo}">Título</b><small th:text="${h.autor}">Autor</small>
+                        </div>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${h.titulo}">Título</h3>
+                            <p class="lprestamo__autor" th:text="${h.autor}">Autor</p>
+                            <p class="lprestamo__fecha">
+                                <i class="bi bi-eye"></i>
+                                <span th:text="${h.veces == 1} ? 'Consultado 1 vez' : 'Consultado ' + ${h.veces} + ' veces'">Consultado 3 veces</span>
+                            </p>
+                        </div>
+                        <div class="lprestamo__der">
+                            <small>Última consulta</small>
+                            <strong th:text="${h.ultimaConsultaTexto}">1 oct 2026, 14:30</strong>
+                        </div>
+                        <span class="lchip lchip--linea" th:if="${h.formato == 'EN_LINEA'}">En línea</span>
+                        <span class="lchip lchip--devuelto" th:if="${h.formato == 'FISICO'}">Físico</span>
+                        <a class="lprestamo__ver" th:href="@{/catalogo/{id}(id=${h.libroId})}"
+                           th:attr="aria-label=|Ver ${h.titulo}|"><i class="bi bi-arrow-up-right"></i></a>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${lecturas.isEmpty()}">
+                    <i class="bi bi-clock-history"></i>
+                    <p th:text="${totalLibros == 0} ? 'Aún no has consultado ningún libro.' : 'No hay libros de este formato en tu historial.'">Aún no has consultado ningún libro.</p>
+                    <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

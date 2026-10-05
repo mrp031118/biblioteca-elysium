@@ -1,0 +1,41 @@
+package com.biblioteca.web.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+/** Registro de los libros que consultó un lector. */
+@Entity
+@Table(name = "historial_lectura")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class HistorialLectura {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "libro_id", nullable = false)
+    private Libro libro;
+
+    @Column(nullable = false)
+    private LocalDateTime fechaConsulta;
+
+    /** Estas columnas tienen DEFAULT en la base de datos; aquí se completan al guardar. */
+    @PrePersist
+    void antesDeGuardar() {
+        if (fechaConsulta == null) {
+            fechaConsulta = LocalDateTime.now();
+        }
+    }
+
+}

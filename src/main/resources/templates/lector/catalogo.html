@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Explorar catálogo')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('catalogo')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Catálogo')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}">
+                <i class="bi bi-check-circle"></i>
+                <p th:text="${mensaje}">Guardamos el libro en tus favoritos.</p>
+            </div>
+            <div class="lalerta lalerta--error" th:if="${error != null}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p th:text="${error}">No se pudo reservar el libro.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Explorar · Catálogo</p>
+                    <h1 class="ltitulo">Explora el catálogo</h1>
+                    <p class="lsub">Encuentra tu próxima lectura entre las obras de nuestra colección.</p>
+                </div>
+            </section>
+
+            <!-- Búsqueda y categorías (clases del catálogo público) -->
+            <div class="filtros lbuscar">
+                <form class="filtros__buscar" th:action="@{/lector/catalogo}" method="get" role="search">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" th:value="${q}"
+                           placeholder="Buscar por título, autor o categoría…"
+                           aria-label="Buscar en el catálogo">
+                    <input type="hidden" name="categoria" th:value="${categoria}">
+                </form>
+
+                <nav class="filtros__categorias" aria-label="Categorías">
+                    <a class="chip" th:each="c : ${categorias}"
+                       th:text="${c}"
+                       th:href="${c == 'Todos'} ? @{/lector/catalogo(q=${q})} : @{/lector/catalogo(categoria=${c}, q=${q})}"
+                       th:classappend="${c == categoria} ? 'chip--activo'"
+                       th:attr="aria-current=${c == categoria} ? 'true' : null">Todos</a>
+                </nav>
+            </div>
+
+            <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">8</strong>
+                <span th:text="${#lists.size(libros) == 1} ? 'resultado' : 'resultados'">resultados</span></p>
+
+            <!-- Tarjetas: la misma del catálogo público, con el corazón del lector.
+                 Los data-* alimentan la ventana de detalle (modal) al tocar la flecha. -->
+            <div class="tarjetas lfavs" th:if="${!libros.isEmpty()}">
+                <div class="lfav" th:each="libro : ${libros}"
+                     th:attr="data-id=${libro.id}, data-titulo=${libro.titulo}, data-autor=${libro.autor},
+                              data-categoria=${libro.categoria}, data-anio=${libro.anio},
+                              data-disponibles=${libro.disponibles}, data-total=${totales.get(libro.id)},
+                              data-portada=${libro.portada}, data-fav=${favIds.contains(libro.id)}">
+                    <th:block th:replace="~{fragments/tarjeta-libro :: tarjeta(${libro})}"></th:block>
+
+                    <form th:action="@{/lector/favoritos/{id}/alternar(id=${libro.id})}" method="post">
+                        <input type="hidden" name="q" th:value="${q}">
+                        <input type="hidden" name="categoria" th:value="${categoria}">
+                        <button type="submit" class="lfav__quitar"
+                                th:classappend="${!favIds.contains(libro.id)} ? 'lfav__quitar--vacio'"
+                                th:title="${favIds.contains(libro.id)} ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+                                th:attr="aria-label=${favIds.contains(libro.id)} ? |Quitar ${libro.titulo} de favoritos| : |Guardar ${libro.titulo} en favoritos|">
+                            <i class="bi" th:classappend="${favIds.contains(libro.id)} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sin resultados -->
+            <div class="lcard" th:if="${libros.isEmpty()}">
+                <div class="lvacio">
+                    <i class="bi bi-book"></i>
+                    <p>No encontramos libros con esa búsqueda. Prueba con otro título o autor.</p>
+                    <a class="enlace-flecha" th:href="@{/lector/catalogo}">Ver todo el catálogo <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===== Detalle del libro (ventana emergente) ===== -->
+<div class="modal fade" id="modalLibro" tabindex="-1" aria-labelledby="modalLibroTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered lmodal">
+        <div class="modal-content lmodal__contenido">
+            <button type="button" class="btn-close lmodal__cerrar" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            <div class="lmodal__portada">
+                <div class="portada" id="mPortada">
+                    <span class="portada__estrella">✦</span>
+                    <span class="portada__titulo" id="mPortadaTitulo"></span>
+                    <span class="portada__linea"></span>
+                    <span class="portada__autor" id="mPortadaAutor"></span>
+                </div>
+            </div>
+
+            <div class="lmodal__datos">
+                <p class="lmodal__meta" id="mMeta"></p>
+                <h2 class="lmodal__titulo" id="modalLibroTitulo"></h2>
+                <p class="lmodal__autor">de <span id="mAutor"></span></p>
+
+                <p class="lmodal__texto">Una obra de nuestra colección nacional, disponible para descubrir y compartir.
+                    Consulta su disponibilidad y reserva tu ejemplar.</p>
+
+                <p class="lmodal__estado" id="mEstado"></p>
+
+                <div class="lmodal__acciones">
+                    <form id="mFormReservar" th:action="@{/lector/catalogo/0/reservar}" method="post">
+                        <input type="hidden" name="q" th:value="${q}">
+                        <input type="hidden" name="categoria" th:value="${categoria}">
+                        <button type="submit" class="boton boton--primario">
+                            <span id="mReservarTexto">Reservar ejemplar</span> <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </form>
+                    <form id="mFormGuardar" th:action="@{/lector/favoritos/0/alternar}" method="post">
+                        <input type="hidden" name="q" th:value="${q}">
+                        <input type="hidden" name="categoria" th:value="${categoria}">
+                        <button type="submit" class="boton boton--secundario">
+                            <span id="mGuardarTexto">Guardar</span> <i class="bi bi-heart" id="mGuardarIcono"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script>
+/* Detalle del libro: al tocar la flecha de una tarjeta se abre la ventana con sus datos */
+(function () {
+    var el = document.getElementById('modalLibro');
+    if (!el || !window.bootstrap) { return; }
+    var modal = bootstrap.Modal.getOrCreateInstance(el);
+
+    function texto(id, valor) { document.getElementById(id).textContent = valor; }
+
+    function abrir(tarjeta) {
+        var d = tarjeta.dataset;
+        var disp = parseInt(d.disponibles, 10);
+        var total = parseInt(d.total, 10);
+
+        document.getElementById('mPortada').className = 'portada portada--' + d.portada;
+        texto('mPortadaTitulo', d.titulo);
+        texto('mPortadaAutor', d.autor);
+        texto('mMeta', d.categoria + ' · ' + d.anio);
+        texto('modalLibroTitulo', d.titulo);
+        texto('mAutor', d.autor);
+
+        var estado = document.getElementById('mEstado');
+        if (disp > 0) {
+            estado.className = 'lmodal__estado lmodal__estado--ok';
+            estado.textContent = disp + ' de ' + total + (total === 1 ? ' ejemplar disponible' : ' ejemplares disponibles');
+            texto('mReservarTexto', 'Reservar ejemplar');
+        } else {
+            estado.className = 'lmodal__estado lmodal__estado--no';
+            estado.textContent = 'En préstamo · Reserva y te ponemos en la fila';
+            texto('mReservarTexto', 'Unirme a la fila');
+        }
+
+        var fav = d.fav === 'true';
+        texto('mGuardarTexto', fav ? 'Guardado' : 'Guardar');
+        document.getElementById('mGuardarIcono').className = fav ? 'bi bi-heart-fill lmodal__fav' : 'bi bi-heart';
+
+        document.getElementById('mFormReservar').action =
+            document.getElementById('mFormReservar').action.replace(/\/0\/reservar/, '/' + d.id + '/reservar');
+        document.getElementById('mFormGuardar').action =
+            document.getElementById('mFormGuardar').action.replace(/\/0\/alternar/, '/' + d.id + '/alternar');
+
+        modal.show();
+    }
+
+    document.querySelectorAll('.lfav .tarjeta__ver').forEach(function (flecha) {
+        flecha.addEventListener('click', function (e) {
+            e.preventDefault();
+            abrir(flecha.closest('.lfav'));
+        });
+    });
+})();
+</script>
+</body>
+</html>

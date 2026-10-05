@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Devoluciones')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <!-- Se marca "prestamos" porque Préstamos y devoluciones es un solo ítem del menú -->
+    <aside th:replace="~{fragments/recepcion :: menu('prestamos')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Préstamos y devoluciones')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Ventanilla · Operaciones</p>
+                    <h1 class="ltitulo">Préstamos y devoluciones</h1>
+                    <p class="lsub">Gestiona el movimiento de ejemplares de forma ágil y segura.</p>
+                </div>
+            </section>
+
+            <div th:replace="~{fragments/ventanilla :: pestanas('devolucion')}"></div>
+
+            <div class="vgrid">
+
+                <!-- ================= COLUMNA PRINCIPAL ================= -->
+                <div class="vcolumna">
+
+                    <!-- Devolución registrada -->
+                    <div class="lalerta lalerta--ok" th:if="${devuelto != null}">
+                        <i class="bi bi-check-circle"></i>
+                        <div>
+                            <p><strong>Devolución registrada.</strong>
+                                «<span th:text="${devuelto.titulo}">Rayuela</span>» de
+                                <span th:text="${devuelto.lector}">Carlos Méndez</span>
+                                (<span th:text="${devuelto.codigoBarras}">BIB-000203</span>).</p>
+                            <p th:if="${devuelto.diasRetraso > 0}"
+                               th:text="|Multa de S/ ${#numbers.formatDecimal(devuelto.multa, 1, 2)} por ${devuelto.diasRetraso} día(s) de retraso: quedó pendiente de cobro en Multas.|">
+                                Multa pendiente.</p>
+                            <p th:if="${devuelto.bloqueoTexto != null}" th:text="${devuelto.bloqueoTexto}">Bloqueo.</p>
+                            <p><strong>Ahora:</strong> <span th:text="${devuelto.destino}">Guárdalo en su estante.</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Paso 1: identificación (el paso 2 se muestra en la ventana emergente de abajo) -->
+                    <article class="lcard">
+                        <p class="sobretitulo">Paso 01 — Identificación</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Datos de la devolución</h2>
+
+                        <form th:action="@{/recepcion/devoluciones/verificar}" method="post" autocomplete="off">
+
+                            <div class="vcampo">
+                                <label for="ejemplar">Código de barras del ejemplar o ISBN</label>
+                                <div class="vcampo__caja">
+                                    <i class="bi bi-upc-scan"></i>
+                                    <input type="text" id="ejemplar" name="ejemplar" required autofocus
+                                           th:value="${ejemplarBuscado}"
+                                           placeholder="Escanea la etiqueta de la copia que devuelve el lector">
+                                    <button type="button" class="vcampo__camara" data-escanear="ejemplar" aria-label="Escanear con la cámara" hidden>
+                                        <i class="bi bi-camera"></i> Cámara</button>
+                                </div>
+                            </div>
+
+                            <p class="vnota">
+                                <i class="bi bi-upc-scan"></i>
+                                <span>No hace falta identificar al lector: el sistema encuentra el préstamo abierto de esa copia.
+                                    Con un lector de código de barras, escanea y se abre la verificación sola.</span>
+                            </p>
+
+                            <button type="submit" class="boton boton--primario vboton">
+                                Verificar devolución <i class="bi bi-arrow-right"></i></button>
+                        </form>
+                    </article>
+                </div>
+
+                <!-- ================= COLUMNA LATERAL ================= -->
+                <aside class="vlateral">
+                    <article class="lcard">
+                        <p class="sobretitulo">Flujo de ventanilla</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Rápido y sencillo.</h2>
+
+                        <ol class="vpasos">
+                            <li>
+                                <span class="vpasos__num">01</span>
+                                <div><h3>Escanea el ejemplar</h3><p>Usa el código de barras de la copia que trae el lector.</p></div>
+                            </li>
+                            <li>
+                                <span class="vpasos__num">02</span>
+                                <div><h3>Revisa multa y reservas</h3><p>El sistema calcula el retraso, avisa si hay bloqueo y si alguien espera este título.</p></div>
+                            </li>
+                            <li>
+                                <span class="vpasos__num">03</span>
+                                <div><h3>Confirma</h3><p>El préstamo se cierra y el ejemplar vuelve al inventario, a una reserva o a revisión si está dañado.</p></div>
+                            </li>
+                        </ol>
+                    </article>
+
+                    <div class="raviso raviso--reserva vregla">
+                        <i class="bi bi-info-circle"></i>
+                        <div>
+                            <h3>Reglas de la devolución</h3>
+                            <ul>
+                                <li>Multa de S/ 4 por día de retraso, que se paga en ventanilla (módulo Multas).</li>
+                                <li>A los 3 días de retraso la cuenta se bloquea; un segundo bloqueo es permanente.</li>
+                                <li>Si hay cola de espera, el ejemplar se aparta para el primero: tiene 24 horas para recogerlo.</li>
+                                <li>Si no hay reservas, el ejemplar vuelve a su estante.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<!-- ===== Paso 2: verificación de la devolución (ventana emergente) ===== -->
+<div class="modal fade vmodal" id="modalDevolucion" tabindex="-1" aria-labelledby="modalDevolucionTitulo" aria-hidden="true"
+     th:if="${verificacion != null}">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Paso 02 — Verificación</p>
+                    <h2 class="lcard__titulo lcard__titulo--grande" id="modalDevolucionTitulo">Revisa y confirma</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- No se puede devolver: solo se muestran los errores -->
+                <ul class="vchecks" th:if="${!verificacion.valido}">
+                    <li class="vcheck vcheck--error" th:each="c : ${verificacion.controles}">
+                        <i class="bi bi-x-circle-fill"></i>
+                        <span th:text="${c.texto}">Error</span>
+                    </li>
+                </ul>
+
+                <th:block th:if="${verificacion.valido}">
+
+                    <div class="vresumen">
+                        <div class="vficha">
+                            <span class="vficha__avatar" th:text="${verificacion.lector.iniciales}">MG</span>
+                            <div class="vficha__datos">
+                                <p class="vficha__etiqueta">Lector</p>
+                                <h3 th:text="${verificacion.lector.nombreCompleto}">María González</h3>
+                                <p th:text="${verificacion.lector.numeroLector} + ' · DNI ' + ${verificacion.lector.dni}">BN-2022-08471 · DNI 70123456</p>
+                                <span class="lchip lchip--plazo" th:if="${verificacion.lector.estado == 'ACTIVO'}">Cuenta activa</span>
+                                <span class="lchip lchip--proximo" th:if="${verificacion.lector.estado == 'BLOQUEADO'}">Cuenta bloqueada</span>
+                                <span class="lchip lchip--vencido" th:if="${verificacion.lector.estado == 'BLOQUEADO_PERMANENTE'}">Bloqueo permanente</span>
+                                <span class="lchip lchip--vencido" th:if="${verificacion.lector.estado == 'INACTIVO'}">Cuenta inactiva</span>
+                            </div>
+                        </div>
+
+                        <div class="vficha">
+                            <div class="portada-mini" th:classappend="'portada--' + ${verificacion.ejemplar.portada}" aria-hidden="true">
+                                <span>✦</span><b th:text="${verificacion.ejemplar.titulo}">Título</b><small th:text="${verificacion.ejemplar.autor}">Autor</small>
+                            </div>
+                            <div class="vficha__datos">
+                                <p class="vficha__etiqueta">Ejemplar</p>
+                                <h3 th:text="${verificacion.ejemplar.titulo}">Rayuela</h3>
+                                <p th:text="${verificacion.ejemplar.autor}">Julio Cortázar</p>
+                                <p th:text="${verificacion.ejemplar.codigoBarras} + ' · ' + ${verificacion.ejemplar.paginas} + ' págs.'">BIB-000203 · 600 págs.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estado del préstamo y multa -->
+                    <div class="vplazo">
+                        <div>
+                            <small>Estado del préstamo</small>
+                            <strong th:text="${verificacion.diasRetraso == 0} ? 'A tiempo' : (${verificacion.diasRetraso} + (${verificacion.diasRetraso == 1} ? ' día' : ' días') + ' de retraso')">A tiempo</strong>
+                            <span th:text="'Prestado el ' + ${verificacion.fechaPrestamoTexto} + ' · límite ' + ${verificacion.fechaLimiteTexto}">Prestado el 18 sept 2026 · límite 2 oct 2026</span>
+                        </div>
+                        <div class="vplazo__fecha">
+                            <small>Multa</small>
+                            <strong th:classappend="${verificacion.multa.signum() > 0} ? 'vplazo__alerta'"
+                                    th:text="'S/ ' + ${#numbers.formatDecimal(verificacion.multa, 1, 2)}">S/ 0.00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Alertas -->
+                    <div class="vaviso vaviso--multa" th:if="${verificacion.multa.signum() > 0}">
+                        <i class="bi bi-receipt"></i>
+                        <div>
+                            <h3>Multa por retraso</h3>
+                            <p th:text="|Se registrará una multa de S/ ${#numbers.formatDecimal(verificacion.multa, 1, 2)} (${verificacion.diasRetraso} día(s) × S/ 4) como pendiente. El lector la paga en ventanilla, en el módulo Multas.|">Multa.</p>
+                        </div>
+                    </div>
+
+                    <div class="vaviso vaviso--error" th:if="${verificacion.bloqueoTexto != null}">
+                        <i class="bi bi-slash-circle"></i>
+                        <div>
+                            <h3>Bloqueo de cuenta</h3>
+                            <p th:text="${verificacion.bloqueoTexto}">Bloqueo.</p>
+                        </div>
+                    </div>
+
+                    <div class="vaviso vaviso--reserva" th:if="${verificacion.reservaLector != null}">
+                        <i class="bi bi-bookmark-check"></i>
+                        <div>
+                            <h3>Hay cola de espera</h3>
+                            <p th:text="|${verificacion.reservasEnCola} lector(es) esperan este título. Este ejemplar es para «${verificacion.reservaLector}» (puesto #1): al confirmar tendrá 24 horas para recogerlo. Apártalo y avísale.|">Reserva.</p>
+                        </div>
+                    </div>
+
+                    <div class="vaviso vaviso--ok" th:if="${verificacion.reservaLector == null}">
+                        <i class="bi bi-geo-alt"></i>
+                        <div>
+                            <h3>Sin reservas en cola</h3>
+                            <p th:text="|El ejemplar vuelve al inventario. Guárdalo en «${verificacion.ubicacionSugerida}».|">Estante.</p>
+                        </div>
+                    </div>
+
+                    <!-- Confirmación (el botón del pie envía este formulario) -->
+                    <form id="formDevolucion" th:action="@{/recepcion/devoluciones/confirmar}" method="post">
+                        <input type="hidden" name="ejemplar" th:value="${ejemplarBuscado}">
+                        <label class="vdanado">
+                            <input type="checkbox" name="danado" value="true">
+                            <span>El ejemplar llegó dañado
+                                <small>No volverá al inventario ni se apartará para la cola de espera.</small></span>
+                        </label>
+                    </form>
+                </th:block>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal"
+                        th:text="${verificacion.valido} ? 'Cancelar' : 'Corregir datos'">Cancelar</button>
+                <button type="submit" form="formDevolucion" class="boton boton--primario" th:if="${verificacion.valido}">
+                    Confirmar devolución <i class="bi bi-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ventana para escanear con la cámara -->
+<div class="modal fade" id="modalEscaner" tabindex="-1" aria-labelledby="escanerTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-6" id="escanerTitulo">Escanear con la cámara</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="lectorCamara" class="vcamara"></div>
+                <p id="escanerMensaje" class="vayuda">Apunta la cámara al código QR o al código de barras.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/ventanilla.js}"></script>
+
+<!-- Si hay una verificación, la ventana se abre sola -->
+<script th:if="${verificacion != null}">
+(function () {
+    var el = document.getElementById('modalDevolucion');
+    if (!el || typeof bootstrap === 'undefined') { return; }
+    el.addEventListener('hidden.bs.modal', function () {
+        var campo = document.getElementById('ejemplar');
+        if (campo) { campo.focus(); campo.select(); }
+    });
+    bootstrap.Modal.getOrCreateInstance(el).show();
+})();
+</script>
+</body>
+</html>

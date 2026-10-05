@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Panorama general')}"></head>
+<body class="lector adm">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+
+<div class="adm-app">
+
+    <aside th:replace="~{fragments/admin :: menu('dashboard')}"></aside>
+
+    <div class="adm-principal">
+        <header th:replace="~{fragments/admin :: barra('Vista general')}"></header>
+
+        <main class="adm-contenido">
+
+            <section class="adm-cab">
+                <div>
+                    <p class="adm-sobre">Administración · Vista general</p>
+                    <h1 class="adm-titulo">Panorama general</h1>
+                    <p class="adm-sub">Supervisa el estado de la biblioteca y toma decisiones con información clara.</p>
+                </div>
+                <a class="adm-btn adm-btn--primario" th:href="@{/admin/reportes}">Ver reportes <i class="bi bi-arrow-right"></i></a>
+            </section>
+
+            <!-- KPI -->
+            <section class="adm-kpis">
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--naranja"><i class="bi bi-journal-check"></i></span>
+                    <span class="adm-kpi__etq">Préstamos activos</span>
+                    <strong th:text="${kpis.prestamosActivos}">29</strong>
+                    <small th:text="${kpis.prestamosVencidos} + ' vencidos · en circulación'">2 vencidos · en circulación</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--lila"><i class="bi bi-calendar-check"></i></span>
+                    <span class="adm-kpi__etq">Cola de reservas</span>
+                    <strong th:text="${kpis.reservasEnCola}">3</strong>
+                    <small th:text="${kpis.reservasPorRecoger} + ' lista para recoger (24 h)'">1 lista para recoger (24 h)</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--verde"><i class="bi bi-receipt"></i></span>
+                    <span class="adm-kpi__etq">Multas pendientes</span>
+                    <strong th:text="'S/ ' + ${#numbers.formatDecimal(kpis.multasPendientes, 1, 2)}">S/ 48.00</strong>
+                    <small th:text="${kpis.multasCantidad} + ' multas por cobrar'">4 multas por cobrar</small>
+                </article>
+                <article class="adm-kpi">
+                    <span class="adm-kpi__icono adm-kpi__icono--azul"><i class="bi bi-lock"></i></span>
+                    <span class="adm-kpi__etq">Cuentas bloqueadas</span>
+                    <strong th:text="${kpis.cuentasBloqueadas}">2</strong>
+                    <small th:text="${kpis.bloqueosPermanentes} + ' con bloqueo permanente'">1 con bloqueo permanente</small>
+                </article>
+            </section>
+
+            <!-- Actividad + estado del catálogo -->
+            <section class="adm-fila adm-fila--2-1">
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Últimos 7 meses</p>
+                            <h2 class="adm-card__titulo">Actividad de préstamos</h2>
+                        </div>
+                        <span class="adm-etiqueta"><i class="bi bi-graph-up-arrow"></i> +12.8% este año</span>
+                    </header>
+                    <div class="adm-leyenda"><span><i></i>Préstamos realizados</span><span><i class="claro"></i>Devoluciones</span></div>
+                    <div class="adm-barras" role="img" aria-label="Préstamos y devoluciones de los últimos 7 meses">
+                        <div class="adm-barras__col" th:each="p : ${actividad}">
+                            <div class="adm-barras__par">
+                                <i class="adm-barra" th:style="|height:${p.altoPrestamos}%|" th:title="${p.prestamos} + ' préstamos'"></i>
+                                <i class="adm-barra claro" th:style="|height:${p.altoDevoluciones}%|" th:title="${p.devoluciones} + ' devoluciones'"></i>
+                            </div>
+                            <span th:text="${p.mes}">Ene</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">En tiempo real</p>
+                            <h2 class="adm-card__titulo">Estado del catálogo</h2>
+                        </div>
+                        <a class="adm-enlace" th:href="@{/admin/catalogo}">Gestionar <i class="bi bi-arrow-right"></i></a>
+                    </header>
+                    <div class="adm-dona-wrap">
+                        <div class="adm-dona"
+                             th:style="|background:conic-gradient(#1f4e6b 0 ${estado.pctDisponible}%, #8aa9bc ${estado.pctDisponible}% ${estado.corte()}%, #dbe5ea ${estado.corte()}% 100%)|">
+                            <div class="adm-dona__centro">
+                                <strong th:text="${estado.pctDisponible} + '%'">82%</strong><small>Disponible</small>
+                            </div>
+                        </div>
+                        <ul class="adm-dona-lista">
+                            <li><i style="background:#1f4e6b"></i>Disponibles <strong th:text="${estado.disponibles}">21</strong></li>
+                            <li><i style="background:#8aa9bc"></i>En préstamo <strong th:text="${estado.prestados}">29</strong></li>
+                            <li><i style="background:#dbe5ea"></i>En mantenimiento <strong th:text="${estado.danados}">2</strong></li>
+                        </ul>
+                    </div>
+                </article>
+            </section>
+
+            <!-- Libros más solicitados + accesos -->
+            <section class="adm-fila">
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Preferencias de lectura</p>
+                            <h2 class="adm-card__titulo">Libros más solicitados</h2>
+                        </div>
+                        <a class="adm-enlace" th:href="@{/admin/reportes}">Ver reporte <i class="bi bi-arrow-right"></i></a>
+                    </header>
+                    <ul class="adm-rank">
+                        <li th:each="l : ${solicitados}">
+                            <span class="adm-rank__num" th:text="${#numbers.formatInteger(l.puesto, 2)}">01</span>
+                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
+                            <div class="adm-rank__datos"><h4 th:text="${l.titulo}">Cien años de soledad</h4><p th:text="${l.autor}">Gabriel García Márquez</p></div>
+                            <span class="adm-rank__cifra" th:text="${l.prestamos} + ' préstamos'">42 préstamos</span>
+                        </li>
+                    </ul>
+                </article>
+
+                <article class="adm-card">
+                    <header class="adm-card__cab">
+                        <div>
+                            <p class="adm-card__sobre">Accesos rápidos</p>
+                            <h2 class="adm-card__titulo">Administrar biblioteca</h2>
+                        </div>
+                    </header>
+                    <ul class="adm-accesos">
+                        <li><a th:href="@{/admin/catalogo}"><span class="adm-accesos__icono"><i class="bi bi-book"></i></span>
+                            <span><strong>Gestionar libros</strong><small>Catálogo, autores y editoriales</small></span><i class="bi bi-chevron-right"></i></a></li>
+                        <li><a th:href="@{/admin/personal}"><span class="adm-accesos__icono"><i class="bi bi-people"></i></span>
+                            <span><strong>Gestión de personal</strong><small>Cuentas y permisos del equipo</small></span><i class="bi bi-chevron-right"></i></a></li>
+                        <li><a th:href="@{/admin/reportes}"><span class="adm-accesos__icono"><i class="bi bi-bar-chart"></i></span>
+                            <span><strong>Ver reportes</strong><small>Actividad, turnos y recepcionistas</small></span><i class="bi bi-chevron-right"></i></a></li>
+                    </ul>
+                </article>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="adm-velo" data-adm-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

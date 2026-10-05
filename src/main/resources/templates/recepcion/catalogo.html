@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Consultar catálogo')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('catalogo')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Consultar catálogo')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Consulta · Catálogo</p>
+                    <h1 class="ltitulo">Consultar catálogo</h1>
+                    <p class="lsub">Revisa si un libro está disponible, en qué estantería está y cuántos lectores esperan por él.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-journal-bookmark"></i></span>
+                    <span class="lstat__etiqueta">Títulos en el catálogo</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.titulos, 2)}">05</strong>
+                    <small>Físicos y en línea</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-check-circle"></i></span>
+                    <span class="lstat__etiqueta">Disponibles ahora</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.disponiblesAhora, 2)}">04</strong>
+                    <small>Títulos que se pueden prestar o leer</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-people"></i></span>
+                    <span class="lstat__etiqueta">En cola de espera</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.lectoresEnCola, 2)}">03</strong>
+                    <small>Lectores esperando un ejemplar</small>
+                </article>
+            </section>
+
+            <div class="izona">
+                <!-- Búsqueda y filtros -->
+                <form class="rbuscar" th:action="@{/recepcion/catalogo}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="filtro" th:if="${filtro != null}" th:value="${filtro}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}" autofocus
+                               placeholder="Buscar por título, autor, editorial o ISBN…" aria-label="Buscar en el catálogo">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/catalogo}">Limpiar</a>
+                    </div>
+                </form>
+
+                <nav class="ifiltros" aria-label="Filtrar catálogo">
+                    <a th:href="@{/recepcion/catalogo}" th:classappend="${filtro == null} ? 'activo'">Todos</a>
+                    <a th:href="@{/recepcion/catalogo(filtro='FISICO')}" th:classappend="${filtro == 'FISICO'} ? 'activo'">Físicos</a>
+                    <a th:href="@{/recepcion/catalogo(filtro='EN_LINEA')}" th:classappend="${filtro == 'EN_LINEA'} ? 'activo'">En línea</a>
+                    <a th:href="@{/recepcion/catalogo(filtro='DISPONIBLES')}" th:classappend="${filtro == 'DISPONIBLES'} ? 'activo'">Disponibles ahora</a>
+                    <a th:href="@{/recepcion/catalogo(filtro='COLA')}" th:classappend="${filtro == 'COLA'} ? 'activo'">En cola de espera</a>
+                </nav>
+
+                <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">5</strong>
+                    <span th:text="${#lists.size(libros) == 1} ? 'libro' : 'libros'">libros</span></p>
+
+                <!-- Tarjetas -->
+                <div class="itarjetas" th:if="${!libros.isEmpty()}">
+                    <article class="itarjeta" th:each="l : ${libros}">
+                        <div class="itarjeta__portada" th:classappend="'icover--' + ${l.tono}" aria-hidden="true">
+                            <span class="itarjeta__estado mbadge mbadge--info" th:if="${!l.fisico}"><i class="bi bi-cloud"></i> En línea</span>
+                            <span class="itarjeta__estado mbadge mbadge--bloqueado" th:if="${l.agotado()}">Agotado</span>
+                            <span class="itarjeta__estado mbadge mbadge--aldia" th:if="${l.fisico and l.disponibles > 0}">Disponible</span>
+                            <span class="itarjeta__estado mbadge mbadge--aviso" th:if="${l.fisico and l.total == 0}">Sin ejemplares</span>
+
+                            <span class="itarjeta__estrella">✦</span>
+                            <b th:text="${l.titulo}">Título</b>
+                            <i class="itarjeta__linea"></i>
+                            <small th:text="${l.autores}">Autor</small>
+                        </div>
+
+                        <div class="itarjeta__cuerpo">
+                            <h3 th:text="${l.titulo}">La ciudad y los perros</h3>
+                            <p class="itarjeta__autor" th:text="${l.autores}">Mario Vargas Llosa</p>
+
+                            <!-- Físico -->
+                            <p class="itarjeta__dato" th:if="${l.fisico}">
+                                <i class="bi bi-stack"></i>
+                                <span th:text="${l.disponibles} + ' de ' + ${l.total} + (${l.total == 1} ? ' ejemplar disponible' : ' ejemplares disponibles')">2 de 3 ejemplares disponibles</span></p>
+                            <p class="itarjeta__dato" th:if="${l.fisico and l.disponibles > 0}">
+                                <i class="bi bi-geo-alt"></i>
+                                <span th:text="'Estantería ' + ${l.ubicaciones}">Estantería A-1 · Literatura</span></p>
+                            <p class="itarjeta__dato itarjeta__dato--aviso" th:if="${l.enCola > 0}">
+                                <i class="bi bi-people"></i>
+                                <span th:text="${l.enCola} + (${l.enCola == 1} ? ' lector en cola de espera' : ' lectores en cola de espera')">2 lectores en cola de espera</span></p>
+
+                            <!-- En línea -->
+                            <p class="itarjeta__dato" th:if="${!l.fisico}">
+                                <i class="bi bi-infinity"></i><span>Siempre disponible · sin multas ni cola</span></p>
+
+                            <div class="itarjeta__pie">
+                                <a class="boton boton--secundario rboton" th:href="@{/recepcion/catalogo(q=${q}, filtro=${filtro}, ver=${l.id})}">
+                                    Ver detalle <i class="bi bi-arrow-right"></i></a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="lcard" th:if="${libros.isEmpty()}">
+                    <div class="lvacio">
+                        <i class="bi bi-book"></i>
+                        <p>No encontramos libros con esa búsqueda.</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Detalle del libro ===================== -->
+<div class="modal fade vmodal" id="modalCatalogo" tabindex="-1" aria-labelledby="modalCatalogoTitulo" aria-hidden="true"
+     th:if="${detalle != null}" data-abrir="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo" th:text="${detalle.libro.fisico} ? 'Libro físico' : 'Libro en línea'">Libro físico</p>
+                    <h2 class="lcard__titulo" id="modalCatalogoTitulo" th:text="${detalle.libro.titulo}">La ciudad y los perros</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="vaviso vaviso--ok" th:if="${detalle.libro.fisico and detalle.libro.disponibles > 0}">
+                    <i class="bi bi-check-circle"></i>
+                    <div><h3 th:text="${detalle.libro.disponibles} + ' de ' + ${detalle.libro.total} + ' disponibles'">2 de 3 disponibles</h3>
+                        <p th:text="'Estantería ' + ${detalle.libro.ubicaciones}">Estantería A-1 · Literatura</p></div>
+                </div>
+                <div class="vaviso vaviso--error" th:if="${detalle.libro.agotado()}">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <div><h3>Agotado</h3><p>Todas las copias están prestadas o dañadas. El lector puede reservarlo para entrar a la cola.</p></div>
+                </div>
+                <div class="vaviso vaviso--reserva" th:if="${!detalle.libro.fisico}">
+                    <i class="bi bi-cloud"></i>
+                    <div><h3>Libro en línea</h3><p>Siempre disponible para leer. No tiene ejemplares, multas ni cola de espera.</p></div>
+                </div>
+                <div class="vaviso vaviso--multa" th:if="${detalle.libro.enCola > 0}">
+                    <i class="bi bi-people"></i>
+                    <div><h3 th:text="${detalle.libro.enCola} + (${detalle.libro.enCola == 1} ? ' lector en cola de espera' : ' lectores en cola de espera')">2 lectores en cola</h3>
+                        <p>Al devolverse una copia, pasa al primero de la fila (24 horas para recogerla).</p></div>
+                </div>
+
+                <dl class="idatos">
+                    <div><small>Autor(es)</small><strong th:text="${detalle.libro.autores}">Mario Vargas Llosa</strong></div>
+                    <div><small>Editorial</small><strong th:text="${detalle.libro.editorial}">Alfaguara</strong></div>
+                    <div><small>ISBN</small><strong th:text="${detalle.libro.isbn != null} ? ${detalle.libro.isbn} : '—'">9788466329200</strong></div>
+                    <div><small>Páginas</small><strong th:text="${detalle.libro.paginas}">408</strong></div>
+                    <div th:if="${detalle.libro.fisico}"><small>Plazo de préstamo</small><strong th:text="${detalle.libro.plazoDias} + ' días'">21 días</strong></div>
+                </dl>
+
+                <div th:if="${detalle.libro.fisico}">
+                    <p class="isub">Ejemplares</p>
+                    <div class="mscroll" style="margin-top:8px" th:if="${!detalle.ejemplares.isEmpty()}">
+                        <table class="mtabla mtabla--modal">
+                            <thead><tr><th>Código</th><th>Estantería</th><th>Estado</th></tr></thead>
+                            <tbody>
+                            <tr th:each="e : ${detalle.ejemplares}">
+                                <td><strong th:text="${e.codigo}">LB-0412</strong></td>
+                                <td th:text="${e.ubicacion}">A-1 · Literatura</td>
+                                <td>
+                                    <span class="mbadge mbadge--aldia" th:if="${e.estado == 'DISPONIBLE'}">Disponible</span>
+                                    <span class="mbadge mbadge--info" th:if="${e.estado == 'PRESTADO'}">Prestado</span>
+                                    <span class="mbadge mbadge--bloqueado" th:if="${e.estado == 'DANADO'}">Dañado</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ivacio" th:if="${detalle.ejemplares.isEmpty()}">Todavía no tiene ejemplares registrados.</p>
+                </div>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cerrar</button>
+                <a class="boton boton--secundario" th:if="${detalle.libro.fisico and detalle.libro.enCola > 0}"
+                   th:href="@{/recepcion/reservas(q=${detalle.libro.titulo})}">Ver la cola <i class="bi bi-people"></i></a>
+                <a class="boton boton--primario" th:if="${detalle.libro.fisico and detalle.libro.disponibles > 0}"
+                   th:href="@{/recepcion/prestamos}">Registrar préstamo <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/consulta.js}"></script>
+</body>
+</html>

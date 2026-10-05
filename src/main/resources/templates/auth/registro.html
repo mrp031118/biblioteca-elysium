@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Crear cuenta')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('registro')}"></div>
+
+<main class="acceso">
+
+    <!-- ===== IMAGEN ===== -->
+    <aside class="acceso__imagen">
+        <div>
+            <p class="sobretitulo">Biblioteca Nacional</p>
+            <h2 class="acceso__lema">Las mejores historias comienzan aquí.</h2>
+            <p class="acceso__texto">Tu puerta de entrada al conocimiento, estés donde estés.</p>
+        </div>
+    </aside>
+
+    <!-- ===== FORMULARIO ===== -->
+    <section class="acceso__panel">
+        <div class="acceso__formulario">
+
+            <a class="acceso__volver" th:href="@{/}"><i class="bi bi-arrow-left"></i> Volver al inicio</a>
+
+            <p class="sobretitulo acceso__sobretitulo">Crea tu cuenta</p>
+            <h1 class="titulo titulo--mediano">Hazte lector.</h1>
+            <p class="subtitulo">Descubre todo lo que tu biblioteca tiene para ti.</p>
+
+            <form class="acceso__form" th:action="@{/registro}" th:object="${registroDto}" method="post">
+
+                <div class="campos-par">
+                    <div class="mb-3">
+                        <label class="form-label" for="nombres">Nombres</label>
+                        <input type="text" class="form-control" id="nombres" th:field="*{nombres}"
+                               th:classappend="${#fields.hasErrors('nombres')} ? 'is-invalid'"
+                               placeholder="Tus nombres" maxlength="100" autocomplete="given-name">
+                        <p class="campo__error" th:if="${#fields.hasErrors('nombres')}" th:errors="*{nombres}">Error</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="apellidos">Apellidos</label>
+                        <input type="text" class="form-control" id="apellidos" th:field="*{apellidos}"
+                               th:classappend="${#fields.hasErrors('apellidos')} ? 'is-invalid'"
+                               placeholder="Tus apellidos" maxlength="100" autocomplete="family-name">
+                        <p class="campo__error" th:if="${#fields.hasErrors('apellidos')}" th:errors="*{apellidos}">Error</p>
+                    </div>
+                </div>
+
+                <div class="campos-par">
+                    <div class="mb-3">
+                        <label class="form-label" for="dni">DNI</label>
+                        <input type="text" class="form-control" id="dni" th:field="*{dni}"
+                               th:classappend="${#fields.hasErrors('dni')} ? 'is-invalid'"
+                               placeholder="8 dígitos" maxlength="8" inputmode="numeric" autocomplete="off">
+                        <p class="campo__error" th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}">Error</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="telefono">Celular</label>
+                        <input type="tel" class="form-control" id="telefono" th:field="*{telefono}"
+                               th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'"
+                               placeholder="9 dígitos" maxlength="9" inputmode="numeric" autocomplete="tel-national">
+                        <p class="campo__error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}">Error</p>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="correo">Correo electrónico</label>
+                    <input type="email" class="form-control" id="correo" th:field="*{correo}"
+                           th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid'"
+                           placeholder="nombre@correo.com" maxlength="150" autocomplete="email">
+                    <p class="campo__error" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}">Error</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="contrasena">Contraseña</label>
+                    <input type="password" class="form-control" id="contrasena" th:field="*{contrasena}"
+                           th:classappend="${#fields.hasErrors('contrasena')} ? 'is-invalid'"
+                           placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                    <p class="campo__error" th:if="${#fields.hasErrors('contrasena')}" th:errors="*{contrasena}">Error</p>
+                </div>
+
+                <div class="acceso__normas">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="aceptaNormas" th:field="*{aceptaNormas}">
+                        <label class="form-check-label" for="aceptaNormas">
+                            Acepto las <a th:href="@{/nosotros#normativas}" target="_blank">normas de uso</a> de la biblioteca.
+                        </label>
+                    </div>
+                    <p class="campo__error" th:if="${#fields.hasErrors('aceptaNormas')}" th:errors="*{aceptaNormas}">Error</p>
+                </div>
+
+                <button type="submit" class="boton boton--primario boton--bloque">
+                    Crear mi cuenta <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            <p class="acceso__registro">¿Ya tienes una cuenta?
+                <a th:href="@{/login}">Inicia sesión</a>
+            </p>
+
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

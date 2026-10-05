@@ -1,0 +1,301 @@
+/* =====================================================================
+   PANEL DE LA RECEPCIONISTA
+   Se usa junto con lector.css (menú lateral, barra superior, tarjetas).
+   La escala de letra se controla con --fs en lector.css.
+   ===================================================================== */
+
+/* ---------- Tarjetas con números del día ---------- */
+.rstats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.rstat {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+}
+
+.rstat:hover {
+    transform: translateY(-4px);
+    border-color: #d3dce1;
+    box-shadow: 0 14px 28px rgba(16, 48, 74, .1);
+}
+
+.rstat__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    font-size: calc(20px * var(--fs));
+}
+
+.rstat__icono--azul {
+    background: #e6eff6;
+    color: #2f5f87;
+}
+
+.rstat__icono--verde {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.rstat__icono--naranja {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.rstat__icono--rosa {
+    background: #f9e7e5;
+    color: #c0605a;
+}
+
+.rstat__etiqueta {
+    margin-top: 22px;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.rstat strong {
+    margin-top: 6px;
+    font-family: var(--serif);
+    font-size: calc(42px * var(--fs));
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--navy);
+}
+
+.rstat small {
+    margin-top: 4px;
+    font-size: calc(12px * var(--fs));
+    color: #8d99a3;
+}
+
+/* ---------- Accesos rápidos ---------- */
+.rseccion {
+    margin: 44px 0;
+}
+
+.rseccion__titulo {
+    margin: 8px 0 20px;
+    font-family: var(--serif);
+    font-size: calc(30px * var(--fs));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.raccesos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.racceso {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+}
+
+.racceso:hover {
+    transform: translateY(-4px);
+    border-color: #d3dce1;
+    box-shadow: 0 14px 28px rgba(16, 48, 74, .1);
+}
+
+.racceso h3 {
+    margin: 22px 0 6px;
+    font-size: calc(17px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.racceso p {
+    max-width: 36ch;
+    margin: 0;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.racceso__flecha {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    font-size: calc(16px * var(--fs));
+    color: var(--suave);
+    transition: transform .2s, color .2s;
+}
+
+.racceso:hover .racceso__flecha {
+    transform: translate(3px, -3px);
+    color: var(--navy);
+}
+
+/* ---------- Actividad de ventanilla ---------- */
+.rmov {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.rmov:last-child {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.rmov__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    background: #eef2f3;
+    font-size: calc(18px * var(--fs));
+    color: var(--navy);
+}
+
+.rmov__datos {
+    flex: 1;
+    min-width: 0;
+}
+
+.rmov__datos h3 {
+    margin: 0;
+    font-size: calc(15px * var(--fs));
+    font-weight: 700;
+    color: var(--texto);
+}
+
+.rmov__datos p {
+    margin: 3px 0 0;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.rmov__tiempo {
+    flex: none;
+    text-align: right;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.rmov__tiempo small {
+    display: block;
+    margin-top: 2px;
+    font-size: calc(11.5px * var(--fs));
+    color: #9aa6af;
+}
+
+/* ---------- Avisos importantes ---------- */
+.ravisos {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 20px;
+}
+
+.raviso {
+    display: flex;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+}
+
+.raviso>i {
+    margin-top: 1px;
+    font-size: calc(20px * var(--fs));
+}
+
+.raviso h3 {
+    margin: 0;
+    font-size: calc(14px * var(--fs));
+    font-weight: 700;
+}
+
+.raviso p {
+    margin: 4px 0 0;
+    font-size: calc(13px * var(--fs));
+}
+
+.raviso__enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: calc(13px * var(--fs));
+    font-weight: 700;
+}
+
+.raviso__enlace i {
+    transition: transform .2s;
+}
+
+.raviso__enlace:hover i {
+    transform: translateX(4px);
+}
+
+.raviso--reserva,
+.raviso--multas {
+    background: #fbeedf;
+    border-color: #f3dcc3;
+    color: #8a5530;
+}
+
+.raviso--bloqueo {
+    background: #f9e3e0;
+    border-color: #f0c9c4;
+    color: #8c2f27;
+}
+
+.raviso--devoluciones {
+    background: #e9eff1;
+    color: var(--navy);
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1500px) {
+    .rstats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .raccesos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+
+    .rstats,
+    .raccesos {
+        grid-template-columns: 1fr;
+    }
+
+    .rmov {
+        flex-wrap: wrap;
+    }
+
+    .rmov__tiempo {
+        width: 100%;
+        padding-left: 58px;
+        text-align: left;
+    }
+}

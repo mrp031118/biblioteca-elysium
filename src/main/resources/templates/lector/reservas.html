@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Mis reservas')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('reservas')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Mis reservas')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}">
+                <i class="bi bi-check-circle"></i>
+                <p th:text="${mensaje}">Tu reserva fue cancelada.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Reservas</p>
+                    <h1 class="ltitulo">Mis reservas</h1>
+                    <p class="lsub">Sigue tu posición en la fila y recibe avisos para recoger tus próximas lecturas.</p>
+                </div>
+                <a class="boton boton--primario" th:href="@{/catalogo}">Nueva reserva <i class="bi bi-plus-lg"></i></a>
+            </section>
+
+            <!-- Regla: 24 h para recoger -->
+            <div class="lalerta lalerta--info">
+                <i class="bi bi-bell"></i>
+                <div>
+                    <p><strong>Nosotros te avisamos</strong></p>
+                    <p class="lalerta__sub">Cuando un libro esté listo, tendrás 24 horas para recogerlo en la biblioteca. Si no llegas a tiempo, pasa al siguiente de la fila.</p>
+                </div>
+            </div>
+
+            <!-- Reservas activas -->
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">En espera</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Reservas activas</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(reservas)} + (${#lists.size(reservas)} == 1 ? ' reserva' : ' reservas')">1 reserva</span>
+                </header>
+
+                <ul class="llista" th:if="${!#lists.isEmpty(reservas)}">
+                    <li class="lprestamo" th:each="r : ${reservas}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${r.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${r.titulo}">Título</b><small th:text="${r.autor}">Autor</small>
+                        </div>
+
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${r.titulo}">Título</h3>
+                            <p class="lprestamo__autor" th:text="${r.autor}">Autor</p>
+                            <p class="lprestamo__fecha" th:if="${r.estado == 'EN_COLA'}">
+                                <i class="bi bi-bell"></i> Reservado el <span th:text="${r.fechaReservaTexto}">28 sep 2026</span> · Te avisaremos al estar disponible
+                            </p>
+                            <p class="lprestamo__fecha lprestamo__fecha--ok" th:if="${r.estado == 'DISPONIBLE'}">
+                                <i class="bi bi-check-circle"></i> ¡Ya está disponible! Recógelo en ventanilla antes de que se acabe el tiempo.
+                            </p>
+                        </div>
+
+                        <div class="lpuesto" th:if="${r.estado == 'EN_COLA'}">
+                            <small>Puesto en la fila</small>
+                            <strong th:text="'#' + ${r.posicion}">#2</strong>
+                        </div>
+                        <div class="lpuesto lpuesto--lista" th:if="${r.estado == 'DISPONIBLE'}">
+                            <small>Tiempo para recogerlo</small>
+                            <strong class="lcuenta" th:attr="data-vence=${r.venceIso}">24:00:00</strong>
+                        </div>
+
+                        <form th:action="@{/lector/reservas/{id}/cancelar(id=${r.id})}" method="post"
+                              onsubmit="return confirm('¿Cancelar la reserva de este libro? Perderás tu puesto en la fila.');">
+                            <button type="submit" class="lcancelar">Cancelar</button>
+                        </form>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${#lists.isEmpty(reservas)}">
+                    <i class="bi bi-calendar3"></i>
+                    <p>No tienes reservas en este momento.</p>
+                    <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </article>
+
+            <!-- Historial -->
+            <article class="lcard lcard--sep" th:if="${!#lists.isEmpty(historialReservas)}">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Tus solicitudes</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Historial de reservas</h2>
+                    </div>
+                </header>
+
+                <ul class="llista">
+                    <li class="lhist" th:each="h : ${historialReservas}">
+                        <i class="bi bi-bookmark lhist__icono"></i>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${h.titulo}">Título</h3>
+                            <p class="lprestamo__autor" th:text="${h.autor}">Autor</p>
+                        </div>
+                        <span class="lhist__fecha">Reservado el <span th:text="${h.fechaReservaTexto}">28 ago 2026</span></span>
+                        <span class="lchip lchip--plazo" th:if="${h.estado == 'COMPLETADA'}">Completada</span>
+                        <span class="lchip lchip--devuelto" th:if="${h.estado == 'CANCELADA'}">Cancelada</span>
+                    </li>
+                </ul>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

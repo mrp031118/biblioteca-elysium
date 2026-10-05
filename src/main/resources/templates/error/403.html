@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Acceso denegado')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('inicio')}"></div>
+
+<main class="catalogo">
+    <div class="contenedor">
+        <div class="vacio">
+            <i class="bi bi-shield-lock"></i>
+            <h2>No tienes acceso a esta página</h2>
+            <p>Tu cuenta no tiene el rol necesario para entrar aquí.</p>
+            <a class="boton boton--primario" th:href="@{/mi-espacio}">Ir a mi espacio</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

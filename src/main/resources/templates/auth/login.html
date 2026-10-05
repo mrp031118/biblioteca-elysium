@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+
+<head th:replace="~{fragments/head :: head('Ingresar')}"></head>
+
+<body>
+
+    <div th:replace="~{fragments/header :: cabecera('login')}"></div>
+
+    <main class="acceso">
+
+        <!-- ===== IMAGEN ===== -->
+        <aside class="acceso__imagen">
+            <div>
+                <p class="sobretitulo">Biblioteca Nacional</p>
+                <h2 class="acceso__lema">Las mejores historias comienzan aquí.</h2>
+                <p class="acceso__texto">Tu puerta de entrada al conocimiento, estés donde estés.</p>
+            </div>
+        </aside>
+
+        <!-- ===== FORMULARIO ===== -->
+        <section class="acceso__panel">
+            <div class="acceso__formulario">
+
+                <a class="acceso__volver" th:href="@{/}"><i class="bi bi-arrow-left"></i> Volver al inicio</a>
+
+                <p class="sobretitulo acceso__sobretitulo">Bienvenido de nuevo</p>
+                <h1 class="titulo titulo--mediano">Ingresa a tu espacio.</h1>
+                <p class="subtitulo">Accede a tus libros, reservas y mucho más.</p>
+                <div class="alert alert-danger py-2" role="alert" th:if="${param.error}">
+                    Correo o contraseña incorrectos.</div>
+                <div class="alert alert-warning py-2" role="alert" th:if="${param.inactivo}">
+                    Tu cuenta está inactiva. Acércate a la biblioteca para reactivarla.</div>
+                <div class="alert alert-success py-2" role="alert" th:if="${param.registrado}">
+                    ¡Cuenta creada! Ya puedes iniciar sesión.</div>
+                <div class="alert alert-info py-2" role="alert" th:if="${param.salio}">
+                    Cerraste sesión correctamente.</div>
+
+                <form class="acceso__form" th:action="@{/login}" th:object="${loginDto}" method="post">
+
+                    <div class="mb-3">
+                        <label class="form-label" for="correo">Correo electrónico</label>
+                        <input type="email" class="form-control" id="correo" th:field="*{correo}"
+                            placeholder="nombre@correo.com" autocomplete="email">
+                        <p class="campo__error" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}">Error</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="contrasena">Contraseña</label>
+                        <input type="password" class="form-control" id="contrasena" th:field="*{contrasena}"
+                            placeholder="Ingresa tu contraseña" autocomplete="current-password">
+                        <p class="campo__error" th:if="${#fields.hasErrors('contrasena')}" th:errors="*{contrasena}">
+                            Error</p>
+                    </div>
+
+                    <div class="acceso__opciones">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="recordarme" th:field="*{recordarme}">
+                            <label class="form-check-label" for="recordarme">Recordarme</label>
+                        </div>
+                        <a class="acceso__enlace" th:href="@{/recuperar}">¿Olvidaste tu contraseña?</a>
+                    </div>
+
+                    <button type="submit" class="boton boton--primario boton--bloque">
+                        Iniciar sesión <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <p class="acceso__registro">¿Aún no tienes cuenta?
+                    <a th:href="@{/registro}">Regístrate gratis</a>
+                </p>
+
+            </div>
+        </section>
+
+    </main>
+
+    <div th:replace="~{fragments/footer :: pie}"></div>
+
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+
+</html>

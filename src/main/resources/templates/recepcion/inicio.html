@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Panel de control')}"></head>
+<body class="lector recepcion">
+<!-- lector.css trae el menú lateral y la barra superior (son iguales en todos los roles) -->
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('inicio')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Panel de control')}"></header>
+
+        <main class="lcontenido">
+
+            <!-- ===== Saludo y estado del turno ===== -->
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Operaciones · Ventanilla</p>
+                    <h1 class="ltitulo"><span th:text="${saludo}">Buen día</span>, <span th:text="${recepcionista.primerNombre}">Ana</span>.</h1>
+                    <p class="lsub">Aquí tienes un resumen de la actividad de la biblioteca hoy.</p>
+                </div>
+                <span class="lestado lestado--activa" th:if="${recepcionista.enTurno}"
+                      th:text="'Turno de la ' + ${#strings.toLowerCase(recepcionista.turnoNombre)} + ' · hasta las ' + ${recepcionista.turnoHasta}">Turno de la mañana</span>
+                <span class="lestado lestado--aviso" th:unless="${recepcionista.enTurno}">Fuera de turno</span>
+            </section>
+
+            <!-- ===== Números del día ===== -->
+            <section class="rstats">
+                <a class="rstat" th:href="@{/recepcion/prestamos}">
+                    <span class="rstat__icono rstat__icono--azul"><i class="bi bi-arrow-up-right"></i></span>
+                    <span class="rstat__etiqueta">Préstamos de hoy</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.prestamosHoy, 2)}">24</strong>
+                    <small th:text="${resumen.comparacionAyer()}">+6 respecto a ayer</small>
+                </a>
+                <a class="rstat" th:href="@{/recepcion/devoluciones}">
+                    <span class="rstat__icono rstat__icono--verde"><i class="bi bi-arrow-down-left"></i></span>
+                    <span class="rstat__etiqueta">Devoluciones de hoy</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.devolucionesHoy, 2)}">18</strong>
+                    <small th:text="${resumen.vencenHoy} + ' vencen hoy sin devolver'">8 vencen hoy sin devolver</small>
+                </a>
+                <a class="rstat" th:href="@{/recepcion/reservas}">
+                    <span class="rstat__icono rstat__icono--naranja"><i class="bi bi-clock"></i></span>
+                    <span class="rstat__etiqueta">Reservas por recoger</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.reservasPorRecoger, 2)}">07</strong>
+                    <small th:text="${resumen.reservasVencenHoy} + ' vencen hoy'">3 vencen hoy</small>
+                </a>
+                <a class="rstat" th:href="@{/recepcion/multas}">
+                    <span class="rstat__icono rstat__icono--rosa"><i class="bi bi-cash-coin"></i></span>
+                    <span class="rstat__etiqueta">Multas por cobrar</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.multasPendientes, 2)}">05</strong>
+                    <small>S/ <span th:text="${#numbers.formatDecimal(resumen.montoMultas, 1, 2)}">48.00</span> en total</small>
+                </a>
+                <a class="rstat" th:href="@{/recepcion/ejemplares}">
+                    <span class="rstat__icono rstat__icono--azul"><i class="bi bi-book"></i></span>
+                    <span class="rstat__etiqueta">Ejemplares disponibles</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.ejemplaresDisponibles, 1, 'COMMA')}">8,452</strong>
+                    <small th:text="'de ' + ${#numbers.formatInteger(resumen.ejemplaresTotal, 1, 'COMMA')} + ' en el catálogo'">de 9,120 en el catálogo</small>
+                </a>
+            </section>
+
+            <!-- ===== Accesos rápidos ===== -->
+            <section class="rseccion">
+                <p class="sobretitulo">Accesos rápidos</p>
+                <h2 class="rseccion__titulo">¿Qué necesitas hacer?</h2>
+
+                <div class="raccesos">
+                    <a class="racceso" th:href="@{/recepcion/prestamos/nuevo}">
+                        <span class="rstat__icono rstat__icono--azul"><i class="bi bi-upc-scan"></i></span>
+                        <h3>Nuevo préstamo</h3>
+                        <p>Escanea el QR del lector y el código del libro para registrar un préstamo.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                    <a class="racceso" th:href="@{/recepcion/devoluciones}">
+                        <span class="rstat__icono rstat__icono--verde"><i class="bi bi-arrow-down-left"></i></span>
+                        <h3>Registrar devolución</h3>
+                        <p>Procesa un libro, revisa si tiene multa o reservas y ve dónde guardarlo.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                    <a class="racceso" th:href="@{/recepcion/reservas}">
+                        <span class="rstat__icono rstat__icono--naranja"><i class="bi bi-bookmark-check"></i></span>
+                        <h3>Entregar reserva</h3>
+                        <p>Entrega el libro a quien lo reservó, dentro de sus 24 horas.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                    <a class="racceso" th:href="@{/recepcion/multas}">
+                        <span class="rstat__icono rstat__icono--rosa"><i class="bi bi-cash-coin"></i></span>
+                        <h3>Cobrar multa</h3>
+                        <p>Registra el pago de una multa y desbloquea la cuenta del lector.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                    <a class="racceso" th:href="@{/recepcion/libros/nuevo}">
+                        <span class="rstat__icono rstat__icono--azul"><i class="bi bi-journal-plus"></i></span>
+                        <h3>Alta de libro</h3>
+                        <p>Registra un título nuevo con su ISBN, portada, editorial y autores.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                    <a class="racceso" th:href="@{/recepcion/ejemplares/nuevo}">
+                        <span class="rstat__icono rstat__icono--naranja"><i class="bi bi-plus-lg"></i></span>
+                        <h3>Alta de ejemplar</h3>
+                        <p>Registra una copia física con su código de barras y su ubicación.</p>
+                        <i class="bi bi-arrow-up-right racceso__flecha"></i>
+                    </a>
+                </div>
+            </section>
+
+            <!-- ===== Actividad y avisos ===== -->
+            <section class="lfila">
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo">Movimiento reciente</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Actividad de ventanilla</h2>
+                        </div>
+                    </header>
+
+                    <ul class="llista" th:if="${!#lists.isEmpty(movimientos)}">
+                        <li class="rmov" th:each="m : ${movimientos}">
+                            <span class="rmov__icono">
+                                <i class="bi" th:classappend="${m.tipo == 'PRESTAMO'} ? 'bi-arrow-up-right' : (${m.tipo == 'DEVOLUCION'} ? 'bi-arrow-down-left' : (${m.tipo == 'EJEMPLAR'} ? 'bi-plus-lg' : 'bi-cash-coin'))"></i>
+                            </span>
+                            <div class="rmov__datos">
+                                <h3 th:text="${m.titulo}">Préstamo registrado</h3>
+                                <p th:text="${m.detalle}">Cien años de soledad · María González</p>
+                            </div>
+                            <div class="rmov__tiempo">
+                                <span th:text="${m.hace}">Hace 12 min</span>
+                                <small th:text="${m.por}">Ana Castillo</small>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="lvacio" th:if="${#lists.isEmpty(movimientos)}">
+                        <i class="bi bi-activity"></i>
+                        <p>Todavía no hay movimientos hoy.</p>
+                    </div>
+                </article>
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo">Requiere atención</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Avisos importantes</h2>
+                        </div>
+                    </header>
+
+                    <div class="ravisos" th:if="${!#lists.isEmpty(avisos)}">
+                        <div class="raviso" th:each="a : ${avisos}" th:classappend="'raviso--' + ${#strings.toLowerCase(a.tipo)}">
+                            <i class="bi" th:classappend="${a.tipo == 'RESERVA'} ? 'bi-bell' : (${a.tipo == 'BLOQUEO'} ? 'bi-exclamation-octagon' : (${a.tipo == 'MULTAS'} ? 'bi-cash-coin' : 'bi-clock'))"></i>
+                            <div>
+                                <h3 th:text="${a.titulo}">Reserva pendiente de recojo</h3>
+                                <p th:text="${a.texto}">Texto del aviso</p>
+                                <a class="raviso__enlace" th:if="${a.enlaceTexto != null}" th:href="@{${a.enlaceUrl}}">
+                                    <span th:text="${a.enlaceTexto}">Gestionar reserva</span> <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lvacio" th:if="${#lists.isEmpty(avisos)}">
+                        <i class="bi bi-check2-circle"></i>
+                        <p>Todo al día. No hay avisos pendientes.</p>
+                    </div>
+                </article>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

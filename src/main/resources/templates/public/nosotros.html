@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Nosotros')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('nosotros')}"></div>
+
+<main>
+
+    <!-- ===== PORTADA ===== -->
+    <section class="nosotros-hero">
+        <div class="contenedor">
+            <p class="sobretitulo">Nuestra institución</p>
+            <h1 class="nosotros-hero__titulo">Custodiamos el pasado.<br><em>Inspiramos el futuro.</em></h1>
+            <p class="nosotros-hero__texto">Somos un espacio público de encuentro con las ideas, la memoria y las historias de nuestra nación.</p>
+        </div>
+    </section>
+
+    <!-- ===== QUIÉNES SOMOS ===== -->
+    <section class="institucion">
+        <div class="contenedor institucion__interior">
+            <div>
+                <p class="sobretitulo">Desde 1875</p>
+                <h2 class="titulo titulo--mediano">Una casa para el conocimiento de todos.</h2>
+            </div>
+            <p class="institucion__texto">La Biblioteca Nacional reúne, conserva y difunde el patrimonio bibliográfico y documental de nuestro país. Cada libro, documento y registro es una puerta abierta a nuestra identidad colectiva.</p>
+        </div>
+    </section>
+
+    <!-- ===== MISIÓN, VISIÓN E HISTORIA ===== -->
+    <section class="pilares">
+        <div class="contenedor pilares__grid">
+
+            <article class="pilar" id="mision">
+                <div class="pilar__icono"><i class="bi bi-book"></i></div>
+                <h3>Nuestra misión</h3>
+                <p>Preservar el patrimonio documental y garantizar el acceso libre, inclusivo y equitativo al conocimiento y la cultura.</p>
+            </article>
+
+            <article class="pilar" id="vision">
+                <div class="pilar__icono"><i class="bi bi-stars"></i></div>
+                <h3>Nuestra visión</h3>
+                <p>Ser un referente cultural innovador que conecta a las personas con el saber y fortalece una sociedad lectora.</p>
+            </article>
+
+            <article class="pilar" id="historia">
+                <div class="pilar__icono"><i class="bi bi-clock-history"></i></div>
+                <h3>Nuestra historia</h3>
+                <p>Más de 150 años resguardando voces, ideas y memorias para las generaciones presentes y futuras.</p>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- ===== NORMATIVAS ===== -->
+    <section class="normativas" id="normativas">
+        <div class="contenedor">
+            <div class="normativas__caja">
+                <div>
+                    <p class="sobretitulo">Convivencia y acceso</p>
+                    <h2 class="titulo titulo--mediano">Normativas de la biblioteca</h2>
+                    <p class="normativas__nota">Un espacio compartido se construye con el cuidado de todos.</p>
+                </div>
+                <ul class="normativas__lista">
+                    <li><i class="bi bi-check-circle"></i> Presenta tu credencial digital para acceder a préstamos.</li>
+                    <li><i class="bi bi-check-circle"></i> Cuida los materiales y respeta las fechas de devolución.</li>
+                    <li><i class="bi bi-check-circle"></i> Mantén un ambiente de respeto y silencio en las salas de lectura.</li>
+                    <li><i class="bi bi-check-circle"></i> Las reservas están sujetas a disponibilidad y orden de solicitud.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

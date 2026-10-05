@@ -1,0 +1,1532 @@
+/* =====================================================================
+   Biblioteca Nacional - estilos generales
+   ===================================================================== */
+
+:root {
+    --navy: #10304a;
+    --navy-2: #17405f;
+    --dorado: #c9ae7e;
+    --crema: #f8f8f7;
+    --gris-bg: #eef2f3;
+    --texto: #1b2b38;
+    --suave: #6b7a86;
+    --borde: #e3e8eb;
+    --verde: #2f7d5b;
+    --naranja: #b97a4e;
+    --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---------- Bootstrap con los colores de la biblioteca ---------- */
+:root {
+    --bs-primary: #17405f;
+    --bs-primary-rgb: 23, 64, 95;
+    --bs-body-font-family: var(--sans);
+    --bs-body-color: var(--texto);
+    --bs-border-color: var(--borde);
+    --bs-border-radius: 4px;
+    --bs-link-color-rgb: 23, 64, 95;
+    --bs-link-hover-color-rgb: 16, 48, 74;
+}
+
+.btn-primary {
+    --bs-btn-bg: #17405f;
+    --bs-btn-border-color: #17405f;
+    --bs-btn-hover-bg: #10304a;
+    --bs-btn-hover-border-color: #10304a;
+    --bs-btn-active-bg: #10304a;
+    --bs-btn-active-border-color: #10304a;
+    --bs-btn-disabled-bg: #17405f;
+    --bs-btn-disabled-border-color: #17405f;
+    font-weight: 700;
+    padding: .8rem 1.4rem;
+}
+
+.form-control,
+.form-select {
+    padding: .8rem 1rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #17405f;
+    box-shadow: 0 0 0 .2rem rgba(23, 64, 95, .15);
+}
+
+.form-check-input:checked {
+    background-color: #17405f;
+    border-color: #17405f;
+}
+
+.form-label {
+    font-weight: 500;
+    font-size: 12px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--texto);
+    background: var(--crema);
+    line-height: 1.55;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+img {
+    max-width: 100%;
+}
+
+:focus-visible {
+    outline: 2px solid var(--dorado);
+    outline-offset: 3px;
+}
+
+.contenedor {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ---------- Textos comunes ---------- */
+.sobretitulo {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.sobretitulo--linea {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--dorado);
+}
+
+.sobretitulo--linea::before {
+    content: "";
+    width: 26px;
+    height: 1px;
+    background: currentColor;
+}
+
+.titulo {
+    margin: 8px 0 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(32px, 4vw, 46px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--navy);
+}
+
+.punto {
+    color: var(--dorado);
+}
+
+.subtitulo {
+    margin: 10px 0 0;
+    color: var(--suave);
+}
+
+/* ---------- Botones ---------- */
+.boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 26px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.boton--primario {
+    background: var(--navy-2);
+    color: #fff;
+}
+
+.boton--primario:hover {
+    background: var(--navy);
+}
+
+.boton--blanco {
+    background: #fff;
+    color: var(--navy);
+}
+
+.boton--blanco:hover {
+    background: #f1f4f6;
+}
+
+.boton--secundario {
+    background: #fff;
+    color: var(--navy);
+    border-color: var(--borde);
+}
+
+.boton--secundario:hover {
+    border-color: var(--navy-2);
+}
+
+.enlace-claro,
+.enlace-flecha {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.enlace-claro {
+    color: #fff;
+    font-size: 15px;
+}
+
+.enlace-flecha {
+    color: var(--navy);
+}
+
+/* =====================================================================
+   CABECERA
+   ===================================================================== */
+.cabecera {
+    background: #fff;
+    border-bottom: 1px solid var(--borde);
+}
+
+.cabecera__interior {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 80px;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+}
+
+.marca__logo {
+    height: 54px;
+    width: auto;
+    object-fit: contain;
+    background: none;
+    border-radius: 0;
+}
+
+.marca__texto {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.marca__nombre {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--navy);
+}
+
+.marca__lema {
+    margin-top: 3px;
+    font-size: 12px;
+    letter-spacing: .04em;
+    color: var(--suave);
+}
+
+.menu {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+.menu a {
+    display: flex;
+    align-items: center;
+    height: auto;
+    margin-bottom: 0;
+    padding-bottom: 6px;
+    /* distancia entre el texto y la línea */
+    border-bottom: 2px solid transparent;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: #3b4b58;
+}
+
+.menu a:hover {
+    color: var(--navy);
+}
+
+.menu a.activo {
+    color: var(--navy);
+    font-weight: 600;
+    border-bottom-color: var(--navy);
+}
+
+.acciones {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.acciones__ingresar {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.acciones .boton {
+    padding: 11px 20px;
+    font-size: 14.5px;
+}
+
+
+/* =====================================================================
+   PORTADA (HERO)
+   ===================================================================== */
+.hero {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background-color: var(--navy);
+    background-image:
+        linear-gradient(90deg, var(--navy) 0%, var(--navy) 38%, rgba(16, 48, 74, .6) 68%, rgba(16, 48, 74, .25) 100%),
+        url('../img/hero-biblioteca.png');
+    background-size: cover;
+    background-position: center right;
+}
+
+.hero__interior {
+    padding-top: 90px;
+    padding-bottom: 70px;
+    padding-left: 84px;
+    padding-right: 24px;
+}
+
+.hero__titulo {
+    margin: 36px 0 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(48px, 7vw, 92px);
+    line-height: 1.08;
+    letter-spacing: -.03em;
+}
+
+.hero__titulo em {
+    font-style: italic;
+    color: var(--dorado);
+}
+
+.hero__texto {
+    max-width: 500px;
+    margin: 36px 0 0;
+    font-size: 17px;
+    color: rgba(255, 255, 255, .88);
+}
+
+.hero__acciones {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 40px;
+    margin-top: 40px;
+}
+
+.hero__cifras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 56px;
+    margin: 72px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hero__cifras strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 42px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.hero__cifras strong span {
+    color: var(--dorado);
+}
+
+.hero__cifras small {
+    display: block;
+    margin-top: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .78);
+}
+
+.hero__vertical {
+    position: absolute;
+    right: 28px;
+    bottom: 48px;
+    margin: 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 11px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .7);
+}
+
+/* =====================================================================
+   BUSCADOR
+   ===================================================================== */
+.buscador {
+    padding: 72px 0 88px;
+    background: var(--crema);
+}
+
+.seccion__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 32px;
+    margin-bottom: 32px;
+}
+
+.seccion__nota {
+    max-width: 270px;
+    margin: 0;
+    font-size: 15px;
+    color: var(--suave);
+}
+
+.busqueda {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 10px 10px 28px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(16, 48, 74, .06);
+}
+
+.busqueda:focus-within {
+    border-color: var(--navy-2);
+}
+
+.busqueda>i {
+    font-size: 22px;
+    color: var(--suave);
+}
+
+.busqueda input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 4px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 17px;
+}
+
+.populares {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+    font-size: 14px;
+    color: var(--suave);
+}
+
+.etiqueta {
+    padding: 10px 16px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--navy);
+}
+
+.etiqueta:hover {
+    border-color: var(--navy-2);
+}
+
+/* =====================================================================
+   LIBROS DESTACADOS
+   ===================================================================== */
+.destacados {
+    padding: 88px 0;
+    background: var(--gris-bg);
+}
+
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+}
+
+.tarjeta {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+}
+
+.tarjeta__portada {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 230px;
+    background: #e8e6e1;
+}
+
+.corazon {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+
+.corazon:hover {
+    color: #a85a52;
+}
+
+/* Portada del libro hecha con CSS (cuando haya foto real, se cambia por <img>) */
+.portada {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 146px;
+    height: 186px;
+    padding: 16px 12px;
+    text-align: center;
+    border-radius: 2px 5px 5px 2px;
+    box-shadow: 0 14px 24px rgba(16, 48, 74, .25), inset 4px 0 0 rgba(255, 255, 255, .14);
+}
+
+.portada__estrella {
+    font-size: 13px;
+    opacity: .8;
+}
+
+.portada__titulo {
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.15;
+}
+
+.portada__linea {
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+    opacity: .5;
+}
+
+.portada__autor {
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+.portada--teal {
+    background: #16485a;
+    color: #f3e7cf;
+}
+
+.portada--ocre {
+    background: #9c5740;
+    color: #f6e6d6;
+}
+
+.portada--mostaza {
+    background: #d3b27a;
+    color: #3f3322;
+}
+
+.portada--azul {
+    background: #223c63;
+    color: #f1e8d6;
+}
+
+.tarjeta__cuerpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 22px;
+}
+
+.tarjeta__meta {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--suave);
+}
+
+.tarjeta__titulo {
+    margin: 10px 0 0;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--navy);
+}
+
+.tarjeta__autor {
+    margin: 14px 0 24px;
+    font-size: 14px;
+    color: var(--suave);
+}
+
+.tarjeta__pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--borde);
+}
+
+.tarjeta__ver {
+    color: var(--navy);
+}
+
+.tarjeta__ver:hover {
+    color: var(--dorado);
+}
+
+.estado {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.estado::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.estado--disponible {
+    color: var(--verde);
+}
+
+.estado--prestamo {
+    color: var(--naranja);
+}
+
+/* =====================================================================
+   MISIÓN
+   ===================================================================== */
+.mision {
+    padding: 72px 0;
+    background: var(--crema);
+}
+
+.mision__interior {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 32px;
+}
+
+.mision__icono {
+    display: grid;
+    place-items: center;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #e6edf0;
+    font-size: 30px;
+    color: var(--navy);
+}
+
+.mision__texto {
+    flex: 1;
+    min-width: 280px;
+    max-width: 780px;
+}
+
+.mision__texto p:last-child {
+    max-width: 64ch;
+    margin: 12px 0 0;
+    color: var(--suave);
+}
+
+/* =====================================================================
+   PIE DE PÁGINA
+   ===================================================================== */
+.pie {
+    padding-top: 64px;
+    background: var(--navy);
+    color: rgba(255, 255, 255, .82);
+}
+
+.pie__grid {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 96px;
+    padding-bottom: 64px;
+}
+
+.pie__marca p {
+    max-width: 340px;
+    margin: 32px 0 0;
+    font-size: 15px;
+}
+
+.marca--clara .marca__nombre {
+    color: #fff;
+}
+
+.marca--clara .marca__lema {
+    color: rgba(255, 255, 255, .7);
+}
+
+.marca--clara .marca__logo {
+    height: 70px;
+    width: auto;
+}
+
+.pie h3 {
+    margin: 0 0 22px;
+    font-size: 14px;
+    color: #fff;
+}
+
+.pie__col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 14px;
+}
+
+.pie__col a:hover {
+    color: var(--dorado);
+}
+
+.pie__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 0;
+    border-top: 1px solid rgba(255, 255, 255, .14);
+    font-size: 13px;
+    color: rgba(255, 255, 255, .65);
+}
+
+/* =====================================================================
+   ANIMACIONES (hover). Los valores de --rx, --ry, --mx, --my, --bx y --by
+   los actualiza app.js mientras mueves el mouse.
+   ===================================================================== */
+.hero__cifras strong b {
+    font-weight: inherit;
+}
+
+/* ---------- Botones ---------- */
+.boton,
+.btn {
+    position: relative;
+    overflow: hidden;
+    transition: background .2s, border-color .2s, transform .2s, box-shadow .2s;
+}
+
+.boton::before,
+.btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(130px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .28), transparent 70%);
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+}
+
+.boton--blanco::before,
+.boton--secundario::before {
+    background: radial-gradient(130px circle at var(--mx, 50%) var(--my, 50%), rgba(23, 64, 95, .12), transparent 70%);
+}
+
+.boton:hover::before,
+.btn:hover::before {
+    opacity: 1;
+}
+
+.boton:hover,
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(16, 48, 74, .2);
+}
+
+.boton:active,
+.btn:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.boton i,
+.enlace-claro i,
+.enlace-flecha i {
+    transition: transform .2s;
+}
+
+.boton:hover .bi-arrow-right,
+.enlace-flecha:hover .bi-arrow-right {
+    transform: translateX(5px);
+}
+
+.enlace-claro:hover .bi-arrow-up-right {
+    transform: translate(3px, -3px);
+}
+
+.acciones__ingresar {
+    transition: color .2s;
+}
+
+.acciones__ingresar:hover {
+    color: var(--dorado);
+}
+
+/* ---------- Tarjetas de libros ---------- */
+.tarjeta {
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+}
+
+.tarjeta:hover {
+    transform: translateY(-6px);
+    border-color: #d3dce1;
+    box-shadow: 0 18px 34px rgba(16, 48, 74, .14);
+}
+
+.tarjeta__portada {
+    perspective: 700px;
+}
+
+.portada {
+    position: relative;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .4s ease, box-shadow .4s ease;
+    will-change: transform;
+}
+
+.portada::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at var(--bx, 50%) var(--by, 50%), rgba(255, 255, 255, .3), transparent 55%);
+    opacity: 0;
+    transition: opacity .25s;
+    pointer-events: none;
+}
+
+.tarjeta:hover .portada {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.05);
+    transition: transform .1s ease-out, box-shadow .4s ease;
+    box-shadow: 0 24px 36px rgba(16, 48, 74, .32), inset 4px 0 0 rgba(255, 255, 255, .14);
+}
+
+.tarjeta:hover .portada::after {
+    opacity: 1;
+}
+
+.tarjeta__titulo {
+    transition: color .2s;
+}
+
+.tarjeta:hover .tarjeta__titulo {
+    color: var(--navy-2);
+}
+
+.tarjeta__ver {
+    display: inline-block;
+    transition: transform .2s, color .2s;
+}
+
+.tarjeta:hover .tarjeta__ver {
+    transform: translate(3px, -3px);
+}
+
+.corazon {
+    transition: transform .2s, color .2s;
+}
+
+.corazon:hover {
+    transform: scale(1.15);
+}
+
+/* =====================================================================
+   CATÁLOGO
+   Pega este bloque en estilos.css, justo ANTES de la sección "RESPONSIVE".
+   ===================================================================== */
+
+/* ---------- Colores de portada nuevos ---------- */
+.portada--arena {
+    background: #c2b39b;
+    color: #3f3a30;
+}
+
+.portada--rojo {
+    background: #9b2d28;
+    color: #f6e3d3;
+}
+
+.portada--verde {
+    background: #5f6b52;
+    color: #f0ead6;
+}
+
+.portada--pizarra {
+    background: #454b5a;
+    color: #eee6d6;
+}
+
+/* ---------- Encabezado de la página ---------- */
+.catalogo {
+    padding: 72px 0 96px;
+    background: var(--crema);
+}
+
+.titulo--grande {
+    margin-top: 18px;
+    font-size: clamp(44px, 7vw, 84px);
+    letter-spacing: -.03em;
+}
+
+.catalogo__intro {
+    max-width: 62ch;
+    margin: 22px 0 0;
+    font-size: 17px;
+    color: var(--suave);
+}
+
+/* ---------- Búsqueda y categorías ---------- */
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    margin-top: 48px;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+}
+
+.filtros__buscar {
+    display: flex;
+    flex: 1 1 340px;
+    max-width: 525px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+    background: var(--crema);
+    border: 1px solid var(--borde);
+    border-radius: 4px;
+}
+
+.filtros__buscar:focus-within {
+    border-color: var(--navy-2);
+}
+
+.filtros__buscar i {
+    font-size: 20px;
+    color: var(--suave);
+}
+
+.filtros__buscar input {
+    flex: 1;
+    min-width: 0;
+    padding: 16px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+}
+
+.filtros__categorias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    padding: 14px 18px;
+    border-radius: 4px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--navy);
+    transition: background .2s, color .2s;
+}
+
+.chip:hover {
+    background: #eef2f3;
+}
+
+.chip--activo {
+    background: #e6edf0;
+    font-weight: 700;
+}
+
+/* ---------- Contador de resultados ---------- */
+.resultados {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 28px;
+    font-size: 14px;
+    color: var(--suave);
+}
+
+.resultados strong {
+    color: var(--navy);
+}
+
+.resultados__nota i {
+    margin-right: 6px;
+}
+
+.tarjetas--catalogo {
+    margin-top: 20px;
+}
+
+/* ---------- Sin resultados ---------- */
+.vacio {
+    margin-top: 32px;
+    padding: 72px 24px;
+    text-align: center;
+    background: #fff;
+    border: 1px dashed var(--borde);
+    border-radius: 6px;
+}
+
+.vacio>i {
+    font-size: 36px;
+    color: var(--dorado);
+}
+
+.vacio h2 {
+    margin: 16px 0 0;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.vacio p {
+    margin: 8px 0 24px;
+    color: var(--suave);
+}
+
+/* =====================================================================
+   NOSOTROS
+   COPIA TODO ESTE CONTENIDO y pégalo AL FINAL de estilos.css
+   (no hace falta cargar este archivo aparte).
+   ===================================================================== */
+
+.titulo--mediano {
+    margin-top: 18px;
+    font-size: clamp(34px, 4.6vw, 54px);
+    letter-spacing: -.02em;
+}
+
+/* ---------- Portada ---------- */
+.nosotros-hero {
+    padding: 110px 0 120px;
+    color: #fff;
+    background-color: var(--navy);
+    background-image:
+        linear-gradient(90deg, rgba(16, 48, 74, .94) 0%, rgba(16, 48, 74, .82) 100%),
+        url('../img/hero-biblioteca.png');
+    background-size: cover;
+    background-position: center;
+}
+
+.nosotros-hero .sobretitulo {
+    color: var(--dorado);
+}
+
+.nosotros-hero__titulo {
+    margin: 28px 0 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(46px, 7vw, 88px);
+    line-height: 1.08;
+    letter-spacing: -.03em;
+}
+
+.nosotros-hero__titulo em {
+    font-style: italic;
+    color: var(--dorado);
+}
+
+.nosotros-hero__texto {
+    max-width: 640px;
+    margin: 40px 0 0;
+    font-size: 18px;
+    color: rgba(255, 255, 255, .88);
+}
+
+/* ---------- Quiénes somos ---------- */
+.institucion {
+    padding: 88px 0 72px;
+    background: var(--crema);
+}
+
+.institucion__interior {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+}
+
+.institucion__texto {
+    max-width: 62ch;
+    margin: 6px 0 0;
+    color: var(--suave);
+}
+
+/* ---------- Misión, visión e historia ---------- */
+.pilares {
+    padding: 0 0 88px;
+    background: var(--crema);
+}
+
+.pilares__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+}
+
+.pilar {
+    padding: 36px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+}
+
+.pilar__icono {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #e6edf0;
+    font-size: 24px;
+    color: var(--navy);
+}
+
+.pilar h3 {
+    margin: 28px 0 10px;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.pilar p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--suave);
+}
+
+/* ---------- Normativas ---------- */
+.normativas {
+    padding: 0 0 96px;
+    background: var(--crema);
+}
+
+.normativas .titulo--mediano {
+    margin-top: 14px;
+    font-size: clamp(28px, 2.6vw, 36px);
+}
+
+.normativas__caja {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: center;
+    padding: 52px;
+    background: #e9eff1;
+    border-radius: 2px;
+}
+
+.normativas__nota {
+    margin-top: 12px;
+    font-size: 14.5px;
+}
+
+.normativas__lista {
+    gap: 16px;
+    font-size: 14.5px;
+}
+
+.normativas__lista i {
+    font-size: 20px;
+}
+
+.normativas__lista li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+/* =====================================================================
+   LOGIN
+   ===================================================================== */
+
+.acceso {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 640px;
+    background: #fff;
+}
+
+/* ---------- Imagen ---------- */
+.acceso__imagen {
+    display: flex;
+    align-items: flex-end;
+    padding: 56px 70px;
+    color: #fff;
+    background-color: var(--navy);
+    background-image:
+        linear-gradient(180deg, rgba(16, 48, 74, .1) 30%, rgba(16, 48, 74, .94) 100%),
+        linear-gradient(90deg, rgba(16, 48, 74, .85) 0%, rgba(16, 48, 74, .45) 60%, rgba(16, 48, 74, .2) 100%),
+        url('../img/hero-biblioteca.png');
+    background-size: cover;
+    background-position: center;
+}
+
+.acceso__imagen .sobretitulo {
+    color: var(--dorado);
+}
+
+.acceso__lema {
+    max-width: 520px;
+    margin: 18px 0 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(32px, 3.4vw, 48px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+}
+
+.acceso__texto {
+    margin: 22px 0 0;
+    font-size: 15px;
+    color: rgba(255, 255, 255, .9);
+}
+
+/* ---------- Formulario ---------- */
+.acceso__panel {
+    padding: 45px 48px 72px;
+}
+
+.acceso__formulario {
+    width: 100%;
+    max-width: 506px;
+    margin: 0 auto;
+}
+
+.acceso__volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--suave);
+    transition: color .2s;
+}
+
+.acceso__volver:hover {
+    color: var(--navy);
+}
+
+.acceso__sobretitulo {
+    margin-top: 30px;
+}
+
+.acceso__formulario .titulo--mediano {
+    font-size: clamp(30px, 3.4vw, 40px);
+}
+
+.acceso__formulario .subtitulo {
+    font-size: 12px;
+}
+
+.acceso__form {
+    margin-top: 25px;
+}
+
+.acceso .form-control {
+    padding: 1rem 1.1rem;
+    font-size: 12px;
+}
+
+.campo__error {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #a8382f;
+}
+
+.acceso__opciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0 24px;
+    font-size: 12px;
+}
+
+.acceso__opciones .form-check {
+    margin: 0;
+}
+
+.acceso__enlace {
+    font-weight: 700;
+    color: var(--navy);
+    font-size: 13px;
+}
+
+.acceso__enlace:hover {
+    color: var(--dorado);
+}
+
+.boton--bloque {
+    width: 100%;
+    justify-content: space-between;
+    padding: 18px 24px;
+    font-size: 12px;
+}
+
+.acceso__registro {
+    margin: 32px 0 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--borde);
+    text-align: center;
+    font-size: 12px;
+    color: var(--suave);
+}
+
+.acceso__registro a {
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.acceso__registro a:hover {
+    color: var(--dorado);
+}
+
+/* =====================================================================
+   REGISTRO
+   ===================================================================== */
+ 
+/* Nombres y apellidos en dos columnas */
+.campos-par {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+ 
+.campo__ayuda {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--suave);
+}
+ 
+/* Aceptar normas */
+.acceso__normas {
+    margin: 20px 0 24px;
+    font-size: 13px;
+    color: var(--suave);
+}
+ 
+.acceso__normas .form-check {
+    margin: 0;
+}
+ 
+.acceso__normas a {
+    font-weight: 700;
+    color: var(--navy);
+    text-decoration: underline;
+}
+ 
+.acceso__normas a:hover {
+    color: var(--dorado);
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1000px) {
+    .tarjetas {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .pie__grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+    }
+
+    .pie__marca {
+        grid-column: 1 / -1;
+    }
+
+    .hero__interior {
+        padding-left: 24px;
+    }
+
+    .hero__vertical {
+        display: none;
+    }
+
+    .menu {
+        gap: 24px;
+    }
+}
+
+@media (max-width: 700px) {
+    .cabecera__interior {
+        flex-wrap: wrap;
+        height: auto;
+        padding-top: 12px;
+        padding-bottom: 0;
+    }
+
+    .marca__logo {
+        height: 40px;
+    }
+
+    .menu {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .menu a {
+        padding: 12px 0;
+        height: auto
+    }
+
+    .acciones {
+        gap: 16px;
+    }
+
+    .tarjetas {
+        grid-template-columns: 1fr;
+    }
+
+    .busqueda {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px;
+    }
+
+    .filtros__buscar {
+        max-width: none;
+    }
+
+
+    .busqueda>i {
+        display: none;
+    }
+
+    .hero__cifras {
+        gap: 28px;
+    }
+
+    .pie__grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+/* ---------- Responsive de Nosotros ---------- */
+@media (max-width: 1000px) {
+
+    .institucion__interior,
+    .normativas__caja {
+        grid-template-columns: 1fr;
+        gap: 32px;
+    }
+
+    .pilares__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .nosotros-hero {
+        padding: 72px 0 80px;
+    }
+}
+
+@media (max-width: 700px) {
+    .normativas__caja {
+        padding: 32px 24px;
+    }
+}
+
+/* ---------- Responsive del login ---------- */
+@media (max-width: 900px) {
+    .acceso {
+        grid-template-columns: 1fr;
+    }
+
+    .acceso__imagen {
+        display: none;
+    }
+
+    .acceso__panel {
+        padding: 40px 24px 56px;
+    }
+}
+
+@media (max-width: 520px) {
+    .campos-par {
+        grid-template-columns: 1fr;
+    }
+}

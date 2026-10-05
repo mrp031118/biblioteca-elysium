@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Próximamente')}"></head>
+<body class="lector adm">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+
+<div class="adm-app">
+
+    <aside th:replace="~{fragments/admin :: menu(${activo})}"></aside>
+
+    <div class="adm-principal">
+        <header th:replace="~{fragments/admin :: barra(${titulo})}"></header>
+
+        <main class="adm-contenido">
+            <section class="adm-cab">
+                <div>
+                    <p class="adm-sobre">Administración · Próxima fase</p>
+                    <h1 class="adm-titulo" th:text="${titulo}">Gestión de personal</h1>
+                    <p class="adm-sub" th:text="${descripcion}">Descripción del módulo.</p>
+                </div>
+            </section>
+
+            <article class="adm-card">
+                <div class="adm-vacio">
+                    <i class="bi bi-hammer"></i>
+                    <p style="margin-top:12px"><strong th:text="${titulo}">Módulo</strong> se desarrollará en la siguiente fase.<br>
+                        El acceso ya está en el menú para que la navegación quede completa.</p>
+                    <a class="adm-btn adm-btn--claro adm-btn--chico" th:href="@{/admin}">Volver a la vista general <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </article>
+        </main>
+    </div>
+</div>
+
+<div class="adm-velo" data-adm-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Mi espacio')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('inicio')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Vista general')}"></header>
+
+        <main class="lcontenido">
+
+            <!-- ===== Alertas según las reglas de negocio ===== -->
+            <div class="lalerta lalerta--error" th:if="${lector.estado == 'BLOQUEADO_PERMANENTE'}">
+                <i class="bi bi-slash-circle"></i>
+                <p><strong>Tu cuenta tiene un bloqueo permanente.</strong> Para solicitar una revisión, acércate a la administración de la biblioteca.</p>
+            </div>
+            <div class="lalerta lalerta--aviso" th:if="${lector.estado == 'BLOQUEADO'}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p><strong>Tu cuenta está bloqueada.</strong> Devuelve tus libros vencidos y paga tus multas en ventanilla para volver a pedir préstamos.</p>
+            </div>
+            <div class="lalerta lalerta--aviso" th:if="${lector.estado == 'ACTIVO' and multasPendientes.signum() > 0}">
+                <i class="bi bi-receipt"></i>
+                <p><strong>Tienes S/ <span th:text="${#numbers.formatDecimal(multasPendientes, 1, 2)}">12.00</span> en multas por retraso.</strong>
+                    A los 3 días de retraso tu cuenta se bloquea. Devuelve tus libros a tiempo.</p>
+            </div>
+
+            <!-- ===== Saludo ===== -->
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Lector</p>
+                    <h1 class="ltitulo"><span th:text="${saludo}">Buenos días</span>, <span th:text="${lector.primerNombre}">María</span>.</h1>
+                    <p class="lsub">Te damos la bienvenida a tu biblioteca. Aquí tienes un resumen de tu actividad.</p>
+                </div>
+                <span class="lestado lestado--activa" th:if="${lector.estado == 'ACTIVO'}">Cuenta activa</span>
+                <span class="lestado lestado--aviso" th:if="${lector.estado == 'BLOQUEADO'}">Cuenta bloqueada</span>
+                <span class="lestado lestado--error" th:if="${lector.estado == 'BLOQUEADO_PERMANENTE'}">Bloqueo permanente</span>
+            </section>
+
+            <!-- ===== Carné y actividad ===== -->
+            <section class="lfila">
+
+                <article class="carne">
+                    <div class="carne__sup">
+                        <span class="carne__logo"><img th:src="@{/img/icon-qr.png}" alt="Logo de la Biblioteca Nacional"></span>
+                        <span class="carne__marca">Biblioteca Nacional</span>
+                    </div>
+
+                    <div class="carne__qr">
+                        <img th:src="@{/lector/carnet/qr}" alt="Código QR del carné de lector">
+                    </div>
+
+                    <div class="carne__cuerpo">
+                        <p class="carne__etiqueta">Credencial digital de lector</p>
+                        <h2 class="carne__nombre" th:text="${lector.nombreCompleto}">María González</h2>
+                        <p class="carne__desde">Miembro desde <span th:text="${lector.miembroDesde}">marzo 2022</span></p>
+
+                        <div class="carne__pie">
+                            <div>
+                                <small>N° de lector</small>
+                                <strong th:text="${lector.numeroLector}">BN-2022-08471</strong>
+                            </div>
+                            <div class="carne__der">
+                                <small>Estado</small>
+                                <strong th:text="${lector.estado == 'ACTIVO'} ? 'ACTIVA' : 'BLOQUEADA'">ACTIVA</strong>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="lcard">
+                    <header class="lcard__cab">
+                        <h2 class="lcard__titulo">Tu actividad</h2>
+                        <span class="lcard__nota">Ahora mismo</span>
+                    </header>
+
+                    <div class="lcifras">
+                        <div class="lcifra">
+                            <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-journal-check"></i></span>
+                            <strong th:text="${#numbers.formatInteger(#lists.size(prestamos), 2)}">02</strong>
+                            <span class="lcifra__etiqueta">Préstamos activos</span>
+                            <small th:text="'de ' + ${maxPrestamos} + ' permitidos'">de 3 permitidos</small>
+                        </div>
+                        <div class="lcifra">
+                            <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-clock"></i></span>
+                            <strong th:text="${#numbers.formatInteger(#lists.size(reservas), 2)}">01</strong>
+                            <span class="lcifra__etiqueta">Reservas en espera</span>
+                        </div>
+                        <div class="lcifra">
+                            <span class="lcifra__icono lcifra__icono--rosa"><i class="bi bi-heart"></i></span>
+                            <strong th:text="${#numbers.formatInteger(totalFavoritos, 2)}">02</strong>
+                            <span class="lcifra__etiqueta">En favoritos</span>
+                        </div>
+                    </div>
+
+                    <div class="lactividad__pie">
+                        <span><i class="bi bi-stars"></i> Tu próxima historia está esperándote</span>
+                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ===== Préstamos y reservas ===== -->
+            <section class="lfila">
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo">En tus manos</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Préstamos activos</h2>
+                        </div>
+                        <a class="enlace-flecha" th:href="@{/lector/prestamos}">Ver todos <i class="bi bi-arrow-right"></i></a>
+                    </header>
+
+                    <ul class="llista" th:if="${!#lists.isEmpty(prestamos)}">
+                        <li class="lprestamo" th:each="p : ${prestamos}">
+                            <div class="portada-mini" th:classappend="'portada--' + ${p.portada}" aria-hidden="true">
+                                <span>✦</span><b th:text="${p.titulo}">Título</b><small th:text="${p.autor}">Autor</small>
+                            </div>
+                            <div class="lprestamo__datos">
+                                <h3 th:text="${p.titulo}">Título</h3>
+                                <p class="lprestamo__autor" th:text="${p.autor}">Autor</p>
+                                <p class="lprestamo__fecha"><i class="bi bi-calendar3"></i> Devolver el <span th:text="${p.fechaLimiteTexto}">7 oct 2026</span></p>
+                                <p class="lprestamo__multa" th:if="${p.estado == 'VENCIDO'}">
+                                    Multa acumulada: S/ <span th:text="${#numbers.formatDecimal(p.multa, 1, 2)}">4.00</span>
+                                </p>
+                            </div>
+                            <span class="lchip lchip--plazo" th:if="${p.estado == 'EN_PLAZO'}">En plazo</span>
+                            <span class="lchip lchip--proximo" th:if="${p.estado == 'PROXIMO'}">Próximo</span>
+                            <span class="lchip lchip--vencido" th:if="${p.estado == 'VENCIDO'}">Vencido</span>
+                        </li>
+                    </ul>
+
+                    <div class="lvacio" th:if="${#lists.isEmpty(prestamos)}">
+                        <i class="bi bi-journal-bookmark"></i>
+                        <p>No tienes préstamos activos.</p>
+                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </article>
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo">Sigue tus lecturas</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Mis reservas</h2>
+                        </div>
+                        <a class="enlace-flecha" th:href="@{/lector/reservas}">Ver todas <i class="bi bi-arrow-right"></i></a>
+                    </header>
+
+                    <ul class="llista" th:if="${!#lists.isEmpty(reservas)}">
+                        <li class="lreserva" th:each="r : ${reservas}">
+                            <div class="lreserva__fila">
+                                <div class="portada-mini" th:classappend="'portada--' + ${r.portada}" aria-hidden="true">
+                                    <span>✦</span><b th:text="${r.titulo}">Título</b><small th:text="${r.autor}">Autor</small>
+                                </div>
+                                <div class="lreserva__datos">
+                                    <h3 th:text="${r.titulo}">Título</h3>
+                                    <p class="lprestamo__autor" th:text="${r.autor}">Autor</p>
+
+                                    <div class="lposicion" th:if="${r.estado == 'EN_COLA'}">
+                                        <span>Puesto en la fila</span>
+                                        <strong th:text="'#' + ${r.posicion}">#2</strong>
+                                    </div>
+                                    <div class="lposicion lposicion--lista" th:if="${r.estado == 'DISPONIBLE'}">
+                                        <span>Recógelo antes de que se acabe el tiempo</span>
+                                        <strong class="lcuenta" th:attr="data-vence=${r.venceIso}">24:00:00</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="laviso" th:if="${r.estado == 'EN_COLA'}">
+                                <i class="bi bi-bell"></i>
+                                <span>Te avisaremos cuando esté disponible para recoger.</span>
+                            </div>
+                            <div class="laviso laviso--ok" th:if="${r.estado == 'DISPONIBLE'}">
+                                <i class="bi bi-check-circle"></i>
+                                <span>¡Ya está disponible! Recógelo en ventanilla. Si no llegas a tiempo, pasa al siguiente de la fila.</span>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="lvacio" th:if="${#lists.isEmpty(reservas)}">
+                        <i class="bi bi-calendar3"></i>
+                        <p>No tienes reservas en este momento.</p>
+                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ===== Invitación al catálogo ===== -->
+            <section class="lcta">
+                <div>
+                    <p class="sobretitulo">Descubre algo nuevo</p>
+                    <h2>Hay una historia esperándote.</h2>
+                    <p class="lcta__texto">Explora nuestra colección y encuentra tu próxima lectura favorita.</p>
+                </div>
+                <a class="boton boton--blanco" th:href="@{/catalogo}">Ir al catálogo <i class="bi bi-arrow-right"></i></a>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

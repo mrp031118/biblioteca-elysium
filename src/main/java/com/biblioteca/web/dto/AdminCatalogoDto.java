@@ -1,0 +1,79 @@
+package com.biblioteca.web.dto;
+
+import java.util.List;
+
+/** Objetos de la Gestión de Catálogo del Administrador (espejo de las tablas libro, autor, editorial y ubicacion). */
+public final class AdminCatalogoDto {
+
+    private AdminCatalogoDto() {
+    }
+
+    public record Editorial(Long id, String nombre, int libros) {
+    }
+
+    /** anonimo = el registro especial «Autor Anónimo» (es_anonimo = TRUE): lo administra el sistema. */
+    public record Autor(Long id, String nombre, boolean anonimo, int libros) {
+    }
+
+    public record Ubicacion(Long id, String estanteria, String seccion, int ejemplares) {
+    }
+
+    /** formato: FISICO | EN_LINEA. disponibles se CALCULA contando ejemplares en estado DISPONIBLE. */
+    public record Libro(Long id, String isbn, String titulo, Long editorialId, String editorial, String autores,
+                        List<Long> autorIds, int paginas, boolean fisico, String formato, String portadaUrl,
+                        String archivoUrl, int disponibles, int total, int tono) {
+
+        public boolean agotado() {
+            return fisico && total > 0 && disponibles == 0;
+        }
+
+        public boolean sinEjemplares() {
+            return fisico && total == 0;
+        }
+
+        public String autorIdsCsv() {
+            return String.join(",", autorIds.stream().map(String::valueOf).toList());
+        }
+    }
+
+    public record ResumenCatalogo(int titulos, int ejemplaresDisponibles, int titulosSinStock) {
+    }
+
+    public record Stock(int total, int disponibles, int prestados, int danados) {
+    }
+
+    public record Resultado(boolean ok, String mensaje) {
+    }
+
+    /** Formulario de libro (crear o editar: id == null → crear). */
+    public static class LibroForm {
+        private Long id;
+        private String formato = "FISICO";
+        private String titulo;
+        private String isbn;
+        private Long editorialId;
+        private List<Long> autores;
+        private Integer paginas;
+        private String portadaUrl;
+        private String archivoUrl;
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+        public String getFormato() { return formato; }
+        public void setFormato(String formato) { this.formato = formato; }
+        public String getTitulo() { return titulo; }
+        public void setTitulo(String titulo) { this.titulo = titulo; }
+        public String getIsbn() { return isbn; }
+        public void setIsbn(String isbn) { this.isbn = isbn; }
+        public Long getEditorialId() { return editorialId; }
+        public void setEditorialId(Long editorialId) { this.editorialId = editorialId; }
+        public List<Long> getAutores() { return autores; }
+        public void setAutores(List<Long> autores) { this.autores = autores; }
+        public Integer getPaginas() { return paginas; }
+        public void setPaginas(Integer paginas) { this.paginas = paginas; }
+        public String getPortadaUrl() { return portadaUrl; }
+        public void setPortadaUrl(String portadaUrl) { this.portadaUrl = portadaUrl; }
+        public String getArchivoUrl() { return archivoUrl; }
+        public void setArchivoUrl(String archivoUrl) { this.archivoUrl = archivoUrl; }
+    }
+}

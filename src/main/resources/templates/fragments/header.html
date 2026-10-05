@@ -1,0 +1,25 @@
+    <!DOCTYPE html>
+    <html xmlns:th="http://www.thymeleaf.org" lang="es">
+    <body>
+    <header class="cabecera" th:fragment="cabecera(activo)">
+        <div class="contenedor cabecera__interior">
+
+            <a class="marca" th:href="@{/}">
+                <img class="marca__logo" th:src="@{/img/logo.png}" alt="Logo de la Biblioteca Nacional">
+            </a>
+
+            <nav class="menu" aria-label="Principal">
+                <a th:href="@{/}" th:classappend="${activo == 'inicio'} ? 'activo'">Inicio</a>
+                <a th:href="@{/catalogo}" th:classappend="${activo == 'catalogo'} ? 'activo'">Catálogo</a>
+                <a th:href="@{/nosotros}" th:classappend="${activo == 'nosotros'} ? 'activo'">Nosotros</a>
+            </nav>
+
+            <div class="acciones">
+                <a class="acciones__ingresar" th:href="@{/login}">Ingresar</a>
+                <a class="boton boton--primario" th:href="@{/registro}">Crear cuenta <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+        </div>
+    </header>
+    </body>
+    </html>

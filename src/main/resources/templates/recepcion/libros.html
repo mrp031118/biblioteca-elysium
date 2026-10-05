@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Libros')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('libros')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Libros')}"></header>
+
+        <main class="lcontenido">
+
+            <!-- Libro registrado -->
+            <div class="lalerta lalerta--ok" th:if="${libroNuevo != null}">
+                <i class="bi bi-check-circle"></i>
+                <div>
+                    <p><strong th:text="${mensaje}">Libro registrado.</strong></p>
+                    <p th:if="${libroNuevo.fisico}">Ahora registra sus copias:
+                        <a th:href="@{/recepcion/ejemplares(libro=${libroNuevo.id})}"><strong>Agregar ejemplares</strong> <i class="bi bi-arrow-right"></i></a></p>
+                    <p th:unless="${libroNuevo.fisico}">Es un libro en línea: no tiene ejemplares ni cola de espera, siempre estará disponible para leer.</p>
+                </div>
+            </div>
+            <div class="lalerta lalerta--error" th:if="${error != null}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p th:text="${error}">No se pudo registrar el libro.</p>
+            </div>
+
+            <section class="lcabecera lcabecera--acciones">
+                <div>
+                    <p class="sobretitulo">Inventario · Libros</p>
+                    <h1 class="ltitulo">Libros</h1>
+                    <p class="lsub">Registra cada título una sola vez. Las copias físicas se agregan después como ejemplares.</p>
+                </div>
+                <button type="button" class="boton boton--primario" data-bs-toggle="modal" data-bs-target="#modalLibro">
+                    Registrar libro <i class="bi bi-plus-lg"></i></button>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-journal-bookmark"></i></span>
+                    <span class="lstat__etiqueta">Títulos registrados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.titulos, 2)}">05</strong>
+                    <small>Entre físicos y en línea</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-book"></i></span>
+                    <span class="lstat__etiqueta">Físicos / En línea</span>
+                    <strong th:text="${resumen.fisicos} + ' / ' + ${resumen.enLinea}">4 / 1</strong>
+                    <small>Los en línea no tienen stock ni multas</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-exclamation-circle"></i></span>
+                    <span class="lstat__etiqueta">Agotados ahora</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.agotados, 2)}">01</strong>
+                    <small>Sin ejemplares disponibles</small>
+                </article>
+            </section>
+
+            <!-- Búsqueda y filtros -->
+            <div class="izona">
+                <form class="rbuscar" th:action="@{/recepcion/libros}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="formato" th:if="${formato != null}" th:value="${formato}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}"
+                               placeholder="Buscar por título, autor, editorial o ISBN…" aria-label="Buscar libros">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/libros}">Limpiar</a>
+                    </div>
+                </form>
+
+                <nav class="ifiltros" aria-label="Filtrar por formato">
+                    <a th:href="@{/recepcion/libros}" th:classappend="${formato == null} ? 'activo'">Todos</a>
+                    <a th:href="@{/recepcion/libros(formato='FISICO')}" th:classappend="${formato == 'FISICO'} ? 'activo'">Físicos</a>
+                    <a th:href="@{/recepcion/libros(formato='EN_LINEA')}" th:classappend="${formato == 'EN_LINEA'} ? 'activo'">En línea</a>
+                </nav>
+
+                <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">5</strong>
+                    <span th:text="${#lists.size(libros) == 1} ? 'libro' : 'libros'">libros</span></p>
+
+                <!-- Tarjetas -->
+                <div class="itarjetas" th:if="${!libros.isEmpty()}">
+                    <article class="itarjeta" th:each="l : ${libros}">
+                        <div class="itarjeta__portada" th:classappend="'icover--' + ${l.tono}" aria-hidden="true">
+                            <span class="itarjeta__estado mbadge mbadge--info" th:if="${!l.fisico}"><i class="bi bi-cloud"></i> En línea</span>
+                            <span class="itarjeta__estado mbadge mbadge--bloqueado" th:if="${l.fisico and l.total > 0 and l.disponibles == 0}">Agotado</span>
+                            <span class="itarjeta__estado mbadge mbadge--aldia" th:if="${l.fisico and l.disponibles > 0}"
+                                  th:text="${l.disponibles} + ' de ' + ${l.total} + ' disp.'">2 de 3 disp.</span>
+                            <span class="itarjeta__estado mbadge mbadge--aviso" th:if="${l.fisico and l.total == 0}">Sin ejemplares</span>
+
+                            <span class="itarjeta__estrella">✦</span>
+                            <b th:text="${l.titulo}">Título</b>
+                            <i class="itarjeta__linea"></i>
+                            <small th:text="${l.autores}">Autor</small>
+                        </div>
+
+                        <div class="itarjeta__cuerpo">
+                            <h3 th:text="${l.titulo}">La ciudad y los perros</h3>
+                            <p class="itarjeta__autor" th:text="${l.autores}">Mario Vargas Llosa</p>
+                            <p class="itarjeta__meta"
+                               th:text="${l.editorial} + ' · ' + ${l.paginas} + ' pág.' + (${l.isbn != null} ? ' · ISBN ' + ${l.isbn} : '') + (${l.fisico} ? ' · Plazo ' + ${l.plazoDias} + ' días' : '')">
+                                Alfaguara · 408 pág. · ISBN 9788466329200 · Plazo 21 días</p>
+
+                            <div class="itarjeta__pie" th:if="${l.fisico}">
+                                <a class="boton boton--secundario rboton" th:href="@{/recepcion/ejemplares(libro=${l.id})}">
+                                    Agregar ejemplar <i class="bi bi-plus-lg"></i></a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="lcard" th:if="${libros.isEmpty()}">
+                    <div class="lvacio">
+                        <i class="bi bi-book"></i>
+                        <p>No hay libros con esa búsqueda.</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: registrar libro ===================== -->
+<div class="modal fade vmodal" id="modalLibro" tabindex="-1" aria-labelledby="modalLibroTitulo" aria-hidden="true"
+     th:attr="data-abrir=${error != null}">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Alta de libro</p>
+                    <h2 class="lcard__titulo" id="modalLibroTitulo">Registrar libro</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="lalerta lalerta--error" th:if="${error != null}" style="margin-top:18px">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <p th:text="${error}">No se pudo registrar el libro.</p>
+                </div>
+
+                <form id="formLibro" th:action="@{/recepcion/libros}" method="post" enctype="multipart/form-data" autocomplete="off">
+                    <div class="igrid2">
+
+                        <div class="icampo icampo--completo">
+                            <span class="icampo__lbl">Formato</span>
+                            <div class="iformato">
+                                <label><input type="radio" name="formato" value="FISICO" th:checked="${form.formato != 'EN_LINEA'}"> <i class="bi bi-book"></i> Físico</label>
+                                <label><input type="radio" name="formato" value="EN_LINEA" th:checked="${form.formato == 'EN_LINEA'}"> <i class="bi bi-cloud"></i> En línea</label>
+                            </div>
+                        </div>
+
+                        <div class="icampo icampo--completo">
+                            <label for="titulo">Título</label>
+                            <input class="icontrol" type="text" id="titulo" name="titulo" th:value="${form.titulo}"
+                                   maxlength="250" required placeholder="Ej. Cien años de soledad">
+                        </div>
+
+                        <div class="icampo">
+                            <label for="isbn" id="etiquetaIsbn">ISBN (obligatorio en libros físicos)</label>
+                            <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}"
+                                   inputmode="numeric" data-siguiente="editorial" placeholder="978-84-663-2920-0">
+                            <p class="iayuda">Identifica el título, no la copia. 10 o 13 dígitos.</p>
+                        </div>
+
+                        <div class="icampo">
+                            <label for="editorial">Editorial</label>
+                            <input class="icontrol" type="text" id="editorial" name="editorial" th:value="${form.editorial}"
+                                   list="listaEditoriales" required placeholder="Elige o escribe una nueva">
+                            <datalist id="listaEditoriales">
+                                <option th:each="e : ${editoriales}" th:value="${e}"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="icampo icampo--completo">
+                            <label for="autores">Autor(es)</label>
+                            <input class="icontrol" type="text" id="autores" name="autores" th:value="${form.autores}"
+                                   required placeholder="Separa varios autores con coma">
+                            <label class="icheck"><input type="checkbox" id="anonimo" name="anonimo" value="true" th:checked="${form.anonimo}">
+                                Obra sin autor (se guarda como «Autor Anónimo»)</label>
+                        </div>
+
+                        <div class="icampo">
+                            <label for="paginas">Número de páginas</label>
+                            <input class="icontrol" type="number" id="paginas" name="paginas" th:value="${form.paginas}"
+                                   min="1" required placeholder="Ej. 320">
+                            <p class="iayuda" id="plazoAyuda">Plazo de préstamo: 7 días (hasta 200 pág.), 14 días (201 a 400) o 21 días (más de 400).</p>
+                        </div>
+
+                        <div class="icampo">
+                            <label for="portada">Portada (obligatoria)</label>
+                            <input class="icontrol" type="file" id="portada" name="portada" accept="image/*" required>
+                            <img class="iportada" id="vistaPortada" alt="Vista previa de la portada">
+                        </div>
+
+                        <div class="icampo icampo--completo" id="bloqueArchivo" hidden>
+                            <label for="archivo">Archivo del libro (PDF o EPUB)</label>
+                            <input class="icontrol" type="file" id="archivo" name="archivo" accept=".pdf,.epub">
+                            <p class="iayuda">Los libros en línea no tienen stock, ni multas, ni cola de espera.</p>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="vnota">
+                    <i class="bi bi-info-circle"></i>
+                    <span>Si la biblioteca recibe otra copia de un libro que ya existe, no lo registres de nuevo: agrégala como <strong>ejemplar</strong>.</span>
+                </div>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formLibro" class="boton boton--primario">
+                    Registrar libro <i class="bi bi-check2"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/ventanilla.js}"></script>
+<script th:src="@{/js/inventario.js}"></script>
+</body>
+</html>

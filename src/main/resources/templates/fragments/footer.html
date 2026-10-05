@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+<footer class="pie" th:fragment="pie">
+    <div class="contenedor">
+        <div class="pie__grid">
+
+            <div class="pie__marca">
+                <a class="marca marca--clara" th:href="@{/}">
+                    <img class="marca__logo" th:src="@{/img/logo-footer.png}" alt="Logo de la Biblioteca Nacional">
+                </a>
+                <p>Preservamos la memoria, acercamos el conocimiento y construimos el futuro de todos.</p>
+            </div>
+
+            <div class="pie__col">
+                <h3>Explorar</h3>
+                <a th:href="@{/catalogo}">Catálogo público</a>
+                <a th:href="@{/nosotros#historia}">Nuestra historia</a>
+                <a th:href="@{/nosotros#normativas}">Normativas</a>
+            </div>
+
+            <div class="pie__col">
+                <h3>Tu biblioteca</h3>
+                <a th:href="@{/login}">Iniciar sesión</a>
+                <a th:href="@{/registro}">Hazte lector</a>
+                <span>Lun – Vie · 9:00 – 18:00</span>
+            </div>
+
+        </div>
+        <div class="pie__base">
+            <span>© 2026 Biblioteca Nacional. Todos los derechos reservados.</span>
+            <span>El conocimiento es de todos.</span>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

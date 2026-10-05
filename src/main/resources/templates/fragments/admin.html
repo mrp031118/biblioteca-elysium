@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+
+<!-- ================= Barra lateral del Administrador (5 módulos) =================
+     Uso: <aside th:replace="~{fragments/admin :: menu('dashboard')}"></aside>
+     Claves: dashboard, reportes, libros, editoriales, autores, ubicaciones, personal, turnos, cuentas -->
+<aside class="adm-menu" th:fragment="menu(activo)">
+    <a class="adm-marca" th:href="@{/admin}">
+        <span class="adm-marca__logo"><i class="bi bi-collection"></i></span>
+        <span><strong>Biblioteca Nacional</strong><small>Patrimonio que nos une</small></span>
+    </a>
+
+    <div class="adm-espacio">
+        <span class="adm-espacio__icono"><i class="bi bi-collection"></i></span>
+        <span><small>Espacio de trabajo</small><strong>Administrador</strong></span>
+        <i class="bi bi-chevron-down"></i>
+    </div>
+
+    <nav class="adm-nav" aria-label="Menú del administrador">
+        <p class="adm-grupo">General</p>
+        <a class="adm-item" th:href="@{/admin}" th:classappend="${activo == 'dashboard'} ? 'activo'"><i class="bi bi-grid"></i> Vista general</a>
+        <a class="adm-item" th:href="@{/admin/reportes}" th:classappend="${activo == 'reportes'} ? 'activo'"><i class="bi bi-bar-chart"></i> Reportes y análisis</a>
+
+        <p class="adm-grupo">Gestión de catálogo</p>
+        <a class="adm-item" th:href="@{/admin/catalogo}" th:classappend="${activo == 'libros'} ? 'activo'"><i class="bi bi-book"></i> Gestionar libros</a>
+        <a class="adm-item" th:href="@{/admin/editoriales}" th:classappend="${activo == 'editoriales'} ? 'activo'"><i class="bi bi-journal-bookmark"></i> Editoriales</a>
+        <a class="adm-item" th:href="@{/admin/autores}" th:classappend="${activo == 'autores'} ? 'activo'"><i class="bi bi-people"></i> Autores</a>
+        <a class="adm-item" th:href="@{/admin/ubicaciones}" th:classappend="${activo == 'ubicaciones'} ? 'activo'"><i class="bi bi-geo-alt"></i> Ubicaciones</a>
+
+        <p class="adm-grupo">Gestión del equipo</p>
+        <a class="adm-item" th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'activo'"><i class="bi bi-person-badge"></i> Gestión de personal</a>
+        <a class="adm-item" th:href="@{/admin/turnos}" th:classappend="${activo == 'turnos'} ? 'activo'"><i class="bi bi-clock"></i> Gestión de turnos</a>
+        <a class="adm-item" th:href="@{/admin/cuentas}" th:classappend="${activo == 'cuentas'} ? 'activo'"><i class="bi bi-shield-check"></i> Supervisión de cuentas</a>
+    </nav>
+
+    <div class="adm-ayuda">
+        <i class="bi bi-question-circle"></i>
+        <h4>¿Necesitas ayuda?</h4>
+        <p>Estamos aquí para ayudarte con lo que necesites.</p>
+        <a href="#">Contactar soporte <i class="bi bi-arrow-right"></i></a>
+    </div>
+</aside>
+
+<!-- ================= Barra superior =================
+     Uso: <header th:replace="~{fragments/admin :: barra('Panorama general')}"></header> -->
+<header class="adm-barra" th:fragment="barra(titulo)">
+    <button type="button" class="adm-burger" data-adm-menu aria-label="Abrir el menú"><i class="bi bi-list"></i></button>
+    <div class="adm-migas"><span>Biblioteca Nacional</span><i class="bi bi-chevron-right"></i><strong th:text="${titulo}">Vista general</strong></div>
+    <div class="adm-barra__der">
+        <span class="adm-fecha"><i class="bi bi-calendar3"></i> <span th:text="${hoyTexto}">4 de octubre de 2026</span></span>
+        <a class="adm-campana" href="#" aria-label="Notificaciones"><i class="bi bi-bell"></i></a>
+        <div class="adm-usuario">
+            <span class="adm-usuario__avatar">AD</span>
+            <span><strong>Administración</strong><small>Administrador</small></span>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

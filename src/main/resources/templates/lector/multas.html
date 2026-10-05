@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Mis multas')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('multas')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Mis multas')}"></header>
+
+        <main class="lcontenido"
+              th:with="pendientes=${multas.?[estado != 'PAGADA']}, pagadas=${multas.?[estado == 'PAGADA']}">
+
+            <!-- Alertas según el estado de la cuenta -->
+            <div class="lalerta lalerta--error" th:if="${lector.estado == 'BLOQUEADO_PERMANENTE'}">
+                <i class="bi bi-slash-circle"></i>
+                <p><strong>Tu cuenta tiene un bloqueo permanente.</strong> Para solicitar una revisión, acércate a la administración de la biblioteca.</p>
+            </div>
+            <div class="lalerta lalerta--aviso" th:if="${lector.estado == 'BLOQUEADO'}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p><strong>Tu cuenta está bloqueada.</strong> Devuelve tus libros vencidos y paga tus multas en ventanilla para volver a pedir préstamos.
+                    Un segundo bloqueo sería permanente.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Multas</p>
+                    <h1 class="ltitulo">Mis multas</h1>
+                    <p class="lsub">Revisa lo que debes por retrasos y el historial de lo que ya pagaste.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--rosa"><i class="bi bi-receipt"></i></span>
+                    <span class="lstat__etiqueta">Pendiente de pago</span>
+                    <strong th:classappend="${totalPendiente.signum() > 0} ? 'lstat__alerta'"
+                            th:text="'S/ ' + ${#numbers.formatDecimal(totalPendiente, 1, 2)}">S/ 8.00</strong>
+                    <small th:text="${#lists.size(pendientes)} + (${#lists.size(pendientes)} == 1 ? ' multa' : ' multas')">1 multa</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-check2-circle"></i></span>
+                    <span class="lstat__etiqueta">Pagado en total</span>
+                    <strong th:text="'S/ ' + ${#numbers.formatDecimal(totalPagado, 1, 2)}">S/ 8.00</strong>
+                    <small th:text="${#lists.size(pagadas)} + (${#lists.size(pagadas)} == 1 ? ' multa pagada' : ' multas pagadas')">1 multa pagada</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-person-check"></i></span>
+                    <span class="lstat__etiqueta">Estado de tu cuenta</span>
+                    <strong th:classappend="${lector.estado != 'ACTIVO'} ? 'lstat__alerta'"
+                            th:text="${lector.estado == 'ACTIVO'} ? 'Activa' : (${lector.estado == 'BLOQUEADO'} ? 'Bloqueada' : 'Bloqueo permanente')">Activa</strong>
+                    <small>Se bloquea a los 3 días de retraso</small>
+                </article>
+            </section>
+
+            <!-- Reglas -->
+            <div class="lalerta lalerta--info lalerta--sep">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                    <p><strong>¿Cómo funcionan las multas?</strong></p>
+                    <p class="lalerta__sub">Cada día de retraso cuesta S/ 4. Las multas se pagan en ventanilla, al devolver el libro. Si llegas a 3 días de retraso, tu cuenta se bloquea.</p>
+                </div>
+            </div>
+
+            <!-- Pendientes -->
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Por pagar</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Multas pendientes</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(pendientes)} + (${#lists.size(pendientes)} == 1 ? ' pendiente' : ' pendientes')">1 pendiente</span>
+                </header>
+
+                <ul class="llista" th:if="${!#lists.isEmpty(pendientes)}">
+                    <li class="lmulta" th:each="m : ${pendientes}">
+                        <span class="lmulta__icono"><i class="bi bi-receipt"></i></span>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${m.titulo}">Título</h3>
+                            <p class="lprestamo__autor">
+                                <span th:text="${m.autor}">Autor</span> · Debía devolverse el <span th:text="${m.fechaLimiteTexto}">7 oct 2026</span>
+                            </p>
+                            <p class="lprestamo__fecha" th:if="${m.estado == 'EN_CURSO'}">
+                                <i class="bi bi-arrow-up-right"></i> Sigue aumentando S/ 4 por día hasta que lo devuelvas.
+                            </p>
+                            <p class="lprestamo__fecha" th:if="${m.estado == 'PENDIENTE'}">
+                                <i class="bi bi-shop"></i> Págala en ventanilla.
+                            </p>
+                        </div>
+                        <div class="lmulta__monto">
+                            <strong th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 8.00</strong>
+                            <small th:text="${m.diasRetraso} + (${m.diasRetraso} == 1 ? ' día' : ' días') + ' de retraso'">2 días de retraso</small>
+                        </div>
+                        <span class="lchip lchip--vencido" th:if="${m.estado == 'EN_CURSO'}">En curso</span>
+                        <span class="lchip lchip--proximo" th:if="${m.estado == 'PENDIENTE'}">Pendiente</span>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${#lists.isEmpty(pendientes)}">
+                    <i class="bi bi-check2-circle"></i>
+                    <p>No tienes multas pendientes. ¡Gracias por devolver a tiempo!</p>
+                </div>
+            </article>
+
+            <!-- Historial -->
+            <article class="lcard lcard--sep" th:if="${!#lists.isEmpty(pagadas)}">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Tus pagos</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Historial de multas</h2>
+                    </div>
+                </header>
+
+                <ul class="llista">
+                    <li class="lmulta" th:each="m : ${pagadas}">
+                        <span class="lmulta__icono lmulta__icono--ok"><i class="bi bi-check2"></i></span>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${m.titulo}">Título</h3>
+                            <p class="lprestamo__autor">
+                                <span th:text="${m.autor}">Autor</span> · Pagada el <span th:text="${m.fechaPagoTexto}">2 ago 2026</span>
+                            </p>
+                        </div>
+                        <div class="lmulta__monto">
+                            <strong th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 8.00</strong>
+                            <small th:text="${m.diasRetraso} + (${m.diasRetraso} == 1 ? ' día' : ' días') + ' de retraso'">2 días de retraso</small>
+                        </div>
+                        <span class="lchip lchip--plazo">Pagada</span>
+                    </li>
+                </ul>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

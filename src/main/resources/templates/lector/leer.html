@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Leer en línea')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('biblioteca')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Biblioteca digital')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Biblioteca digital · Lectura</p>
+                    <h1 class="ltitulo ltitulo--libro" th:text="${libro.titulo}">El Aleph</h1>
+                    <p class="lsub"><span th:text="${libro.autor}">Jorge Luis Borges</span> ·
+                        <span th:text="${libro.categoria}">Literatura</span> ·
+                        <span th:text="${libro.anio}">1949</span> ·
+                        <span th:text="${libro.paginas}">180</span> págs.</p>
+                </div>
+                <a class="boton boton--secundario" th:href="@{/lector/biblioteca-digital}"><i class="bi bi-arrow-left"></i> Volver a la biblioteca</a>
+            </section>
+
+            <article class="lcard">
+                <!-- Visor: aquí se carga libro.archivo_url (PDF) -->
+                <iframe class="lvisor" th:if="${libro.archivoUrl != null}" th:src="${libro.archivoUrl}"
+                        th:title="'Lectura de ' + ${libro.titulo}"></iframe>
+
+                <div class="lvisor lvisor--vacio" th:if="${libro.archivoUrl == null}">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <p>Aquí se mostrará el archivo del libro.</p>
+                    <small>Por ahora es una prueba: todavía no hay archivos cargados (libro.archivo_url).</small>
+                </div>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

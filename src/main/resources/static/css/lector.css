@@ -1,0 +1,1871 @@
+/* =====================================================================
+   ESPACIO DEL LECTOR (menú lateral + barra superior + vista general)
+   Usa las variables de estilos.css (--navy, --borde, --serif, etc.)
+   ===================================================================== */
+
+.lector {
+    --fs: .75;
+    /* <<< ESCALA DE LA LETRA: 1 = grande, .85 = normal, .75 = pequeña, .7 = muy pequeña */
+    --lbarra: 100px;
+    --lmenu: 275px;
+    font-size: calc(14px * var(--fs));
+    /* tamaño base del texto */
+    background: #f4f6f6;
+}
+
+.lector-app {
+    display: grid;
+    grid-template-columns: var(--lmenu) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.lector-principal {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lector-velo {
+    display: none;
+    position: fixed;
+    background: rgba(16, 48, 74, .45);
+}
+
+/* =====================================================================
+   MENÚ LATERAL
+   ===================================================================== */
+.lmenu {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    background: #fff;
+    border-right: 1px solid var(--borde);
+}
+
+.lmenu__marca {
+    flex: none;
+    height: var(--lbarra);
+    padding: 0 28px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lespacio {
+    flex: none;
+    padding: 20px 20px 4px;
+}
+
+.lespacio__tarjeta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    background: #eef2f3;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    font: inherit;
+    text-align: left;
+    color: var(--navy);
+}
+
+.lespacio__tarjeta--boton {
+    cursor: pointer;
+    transition: border-color .2s;
+}
+
+.lespacio__tarjeta--boton:hover {
+    border-color: var(--navy-2);
+}
+
+.lespacio__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    background: #dde7eb;
+    font-size: calc(20px * var(--fs));
+}
+
+.lespacio__texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.lespacio__texto small {
+    font-size: calc(10px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.lespacio__texto strong {
+    font-size: calc(15px * var(--fs));
+}
+
+.lnav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 5px 16px 16px;
+}
+
+.lnav__titulo {
+    margin: 22px 0 10px 16px;
+    font-size: calc(11px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.lnav__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 2px;
+    padding: 13px 16px;
+    border-radius: 6px;
+    width: 100%;
+    font-size: calc(15px * var(--fs));
+    font-weight: 500;
+    color: #3b4b58;
+    transition: background .2s, color .2s;
+}
+
+.lnav__item i {
+    font-size: calc(20px * var(--fs));
+    color: var(--suave);
+    transition: color .2s;
+}
+
+.lnav__item:hover {
+    background: #f1f4f6;
+    color: var(--navy);
+}
+
+.lnav__item:hover i {
+    color: var(--navy);
+}
+
+.lnav__item.activo {
+    background: #e6edf0;
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.lnav__item.activo i {
+    color: var(--navy);
+}
+
+.lnav__item.activo::after {
+    content: "";
+    position: absolute;
+    right: 20px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--navy-2);
+}
+
+.lmenu__pie {
+    flex: none;
+    padding: 16px 20px 20px;
+}
+
+.layuda {
+    padding: 22px;
+    background: #e9eff1;
+    border-radius: 8px;
+}
+
+.layuda>i {
+    font-size: calc(26px * var(--fs));
+    color: var(--navy);
+}
+
+.layuda h3 {
+    margin: 12px 0 6px;
+    font-size: calc(14.5px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.layuda p {
+    margin: 0 0 16px;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.layuda .enlace-flecha {
+    font-size: calc(13px * var(--fs));
+}
+
+.lvolver {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 10px 16px;
+    font-size: calc(14.5px * var(--fs));
+    font-weight: 500;
+    color: #3b4b58;
+}
+
+.lvolver i {
+    font-size: calc(20px * var(--fs));
+}
+
+.lvolver:hover {
+    color: var(--navy);
+}
+
+.lmenu-desplegable {
+    min-width: 230px;
+    padding: 8px;
+    border-color: var(--borde);
+    border-radius: 6px;
+    box-shadow: 0 12px 30px rgba(16, 48, 74, .12);
+    font-size: calc(14px * var(--fs));
+}
+
+.lmenu-desplegable .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 4px;
+}
+
+.lmenu-desplegable .dropdown-item:active {
+    background: #e6edf0;
+    color: var(--navy);
+}
+
+/* =====================================================================
+   BARRA SUPERIOR
+   ===================================================================== */
+.lbarra {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--lbarra);
+    padding: 0 48px;
+    background: #fff;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lbarra__menu {
+    display: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #fff;
+    font-size: calc(22px * var(--fs));
+    color: var(--navy);
+}
+
+.lbarra__migas {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: calc(14.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lbarra__migas a:hover {
+    color: var(--navy);
+}
+
+.lbarra__migas i {
+    font-size: calc(12px * var(--fs));
+}
+
+.lbarra__migas strong {
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.lbarra__der {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.lbarra__fecha {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: calc(14px * var(--fs));
+    color: var(--suave);
+}
+
+.lbarra__fecha i {
+    font-size: calc(18px * var(--fs));
+}
+
+.lbarra__campana {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: calc(21px * var(--fs));
+    color: var(--navy);
+    transition: background .2s;
+}
+
+.lbarra__campana:hover {
+    background: #eef2f3;
+}
+
+.lbarra__punto {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d9534f;
+    border: 2px solid #fff;
+    box-sizing: content-box;
+}
+
+.lbarra__sep {
+    width: 1px;
+    height: 38px;
+    background: var(--borde);
+}
+
+.lbarra__usuario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--navy);
+}
+
+.lbarra__avatar {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #e3eaee;
+    font-size: calc(13px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.lbarra__datos {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.lbarra__datos strong {
+    font-size: calc(14px * var(--fs));
+}
+
+.lbarra__datos small {
+    font-size: calc(12px * var(--fs));
+    color: var(--suave);
+}
+
+.lavisos {
+    min-width: 320px;
+}
+
+.lavisos__titulo {
+    padding: 8px 14px 10px;
+    font-size: calc(11px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.lavisos__item {
+    padding: 10px 14px;
+    border-top: 1px solid var(--borde);
+    font-size: calc(13.5px * var(--fs));
+    color: var(--texto);
+    white-space: normal;
+}
+
+.lavisos__vacio {
+    padding: 10px 14px;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+/* =====================================================================
+   CONTENIDO
+   ===================================================================== */
+.lcontenido {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px 28px 40px;
+}
+
+.lcabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+}
+
+.lcabecera .sobretitulo {
+    font-size: calc(13px * var(--fs));
+}
+
+.ltitulo {
+    margin: 8px 0 4px;
+    font-family: var(--serif);
+    font-size: calc(clamp(30px, 4.6vw, 60px) * var(--fs));
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    color: var(--navy);
+}
+
+.lsub {
+    margin: 0;
+    color: var(--suave);
+}
+
+.lestado {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 4px;
+    font-size: calc(12.5px * var(--fs));
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.lestado::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.lestado--activa {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lestado--aviso {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.lestado--error {
+    background: #f9e3e0;
+    color: #a8382f;
+}
+
+.lalerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 28px;
+    padding: 16px 20px;
+    border-radius: 6px;
+    font-size: calc(14.5px * var(--fs));
+}
+
+.lalerta>i {
+    margin-top: 2px;
+    font-size: calc(20px * var(--fs));
+}
+
+.lalerta p {
+    margin: 0;
+}
+
+.lalerta--aviso {
+    background: #fbeedf;
+    color: #8a5530;
+}
+
+.lalerta--error {
+    background: #f9e3e0;
+    color: #8c2f27;
+}
+
+.lfila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.lfila+.lfila {
+    margin-top: 24px;
+}
+
+/* ---------- Carné ---------- */
+.carne {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 292px;
+    padding: 32px 34px 30px;
+    overflow: hidden;
+    border-radius: 8px;
+    color: #fff;
+    background: linear-gradient(135deg, #1a4663 0%, #10304a 100%);
+    box-shadow: 0 18px 34px rgba(16, 48, 74, .18);
+}
+
+.carne::before {
+    content: "";
+    position: absolute;
+    top: -140px;
+    right: -140px;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 70px rgba(255, 255, 255, .025), 0 0 0 140px rgba(255, 255, 255, .02);
+    pointer-events: none;
+}
+
+.carne__sup {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.carne__logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .12);
+    /* antes .92 */
+    border: 1px solid rgba(255, 255, 255, .18);
+    /* borde sutil */
+    backdrop-filter: blur(4px);
+    /* opcional: efecto vidrio */
+}
+
+.carne__logo img {
+    max-height: 100%;
+    width: auto;
+}
+
+.carne__marca {
+    font-size: calc(11px * var(--fs));
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .8);
+}
+
+.carne__qr {
+    position: absolute;
+    top: 80px;
+    right: 34px;
+    width: 118px;
+    height: 118px;
+    padding: 6px;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.carne__qr img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.carne__cuerpo {
+    position: relative;
+    margin-top: auto;
+}
+
+.carne__etiqueta {
+    margin: 0;
+    font-size: calc(10.5px * var(--fs));
+    font-weight: 500;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .65);
+}
+
+.carne__nombre {
+    margin: 8px 0 0;
+    font-family: var(--serif);
+    font-size: calc(32px * var(--fs));
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.carne__desde {
+    margin: 10px 0 0;
+    font-size: calc(13.5px * var(--fs));
+    color: rgba(255, 255, 255, .85);
+}
+
+.carne__pie {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, .18);
+}
+
+.carne__pie small {
+    display: block;
+    font-size: calc(10px * var(--fs));
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .6);
+}
+
+.carne__pie strong {
+    display: block;
+    margin-top: 4px;
+    font-size: calc(15px * var(--fs));
+    letter-spacing: .06em;
+}
+
+.carne__der {
+    text-align: right;
+}
+
+/* ---------- Tarjetas ---------- */
+.lcard {
+    padding: 28px 30px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+}
+
+.lcard__cab {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.lcard__titulo {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: calc(26px * var(--fs));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.lcard__titulo--grande {
+    margin-top: 8px;
+    font-size: calc(24px * var(--fs));
+}
+
+.lcard__nota {
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lcard__cab--lista {
+    align-items: flex-end;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lcard__cab--lista .enlace-flecha {
+    font-size: calc(13px * var(--fs));
+}
+
+/* ---------- Actividad ---------- */
+.lcifras {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 22px;
+}
+
+.lcifra {
+    padding: 0 24px;
+    border-left: 1px solid var(--borde);
+}
+
+.lcifra:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.lcifra__icono {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: calc(19px * var(--fs));
+}
+
+.lcifra__icono--azul {
+    background: #e6eff6;
+    color: #2f5f87;
+}
+
+.lcifra__icono--naranja {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.lcifra__icono--rosa {
+    background: #f9e7e5;
+    color: #c0605a;
+}
+
+.lcifra strong {
+    display: block;
+    margin-top: 16px;
+    font-family: var(--serif);
+    font-size: calc(40px * var(--fs));
+    font-weight: 400;
+    line-height: 1;
+    color: var(--navy);
+}
+
+.lcifra__etiqueta {
+    display: block;
+    margin-top: 8px;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lcifra small {
+    display: block;
+    margin-top: 2px;
+    font-size: calc(11px * var(--fs));
+    color: #9aa6af;
+}
+
+.lactividad__pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--borde);
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lactividad__pie i {
+    margin-right: 6px;
+    font-size: calc(18px * var(--fs));
+}
+
+.lactividad__pie .enlace-flecha {
+    font-size: calc(13px * var(--fs));
+}
+
+/* ---------- Listas ---------- */
+.llista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.portada-mini {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 60px;
+    height: 80px;
+    padding: 6px 5px;
+    text-align: center;
+    border-radius: 2px 3px 3px 2px;
+    box-shadow: 0 5px 10px rgba(16, 48, 74, .22), inset 2px 0 0 rgba(255, 255, 255, .14);
+}
+
+.portada-mini span {
+    font-size: calc(5px * var(--fs));
+    opacity: .8;
+}
+
+.portada-mini b {
+    font-family: var(--serif);
+    font-size: calc(6.5px * var(--fs));
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.portada-mini small {
+    font-size: calc(3.5px * var(--fs));
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+.lprestamo {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lprestamo:last-child {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.lprestamo__datos {
+    flex: 1;
+    min-width: 0;
+}
+
+.lprestamo__datos h3,
+.lreserva__datos h3 {
+    margin: 0;
+    font-size: calc(15px * var(--fs));
+    font-weight: 700;
+    color: var(--texto);
+}
+
+.lprestamo__autor {
+    margin: 4px 0 0;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lprestamo__fecha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lprestamo__multa {
+    margin: 6px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    font-weight: 700;
+    color: #a8382f;
+}
+
+.lchip {
+    flex: none;
+    padding: 9px 14px;
+    border-radius: 4px;
+    font-size: calc(12px * var(--fs));
+    font-weight: 700;
+}
+
+.lchip--plazo {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lchip--proximo {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.lchip--vencido {
+    background: #f9e3e0;
+    color: #a8382f;
+}
+
+.lreserva {
+    padding: 18px 0;
+}
+
+.lreserva__fila {
+    display: flex;
+    gap: 18px;
+}
+
+.lreserva__datos {
+    flex: 1;
+    min-width: 0;
+}
+
+.lposicion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 4px;
+    background: #eef2f3;
+    font-size: calc(11px * var(--fs));
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.lposicion strong {
+    font-family: var(--serif);
+    font-size: calc(26px * var(--fs));
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--navy);
+}
+
+.lposicion--lista {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lposicion--lista strong {
+    color: var(--verde);
+    font-variant-numeric: tabular-nums;
+}
+
+.laviso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 4px;
+    background: #f4f6f6;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.laviso i {
+    font-size: calc(18px * var(--fs));
+}
+
+.laviso--ok {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lvacio {
+    padding: 36px 12px 12px;
+    text-align: center;
+    color: var(--suave);
+}
+
+.lvacio>i {
+    font-size: calc(30px * var(--fs));
+    color: var(--dorado);
+}
+
+.lvacio p {
+    margin: 10px 0 14px;
+}
+
+/* ---------- Invitación al catálogo ---------- */
+.lcta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 24px;
+    padding: 40px;
+    border-radius: 8px;
+    color: #fff;
+    background: #17405f;
+}
+
+.lcta .sobretitulo {
+    color: var(--dorado);
+}
+
+.lcta h2 {
+    margin: 10px 0 0;
+    font-family: var(--serif);
+    font-size: calc(clamp(28px, 3vw, 36px) * var(--fs));
+    font-weight: 400;
+    letter-spacing: -.01em;
+}
+
+.lcta__texto {
+    margin: 8px 0 0;
+    font-size: calc(14.5px * var(--fs));
+    color: rgba(255, 255, 255, .85);
+}
+
+.lector .boton {
+    font-size: calc(15px * var(--fs));
+}
+
+/* =====================================================================
+   MIS PRÉSTAMOS  (pegar al final de lector.css)
+   ===================================================================== */
+.lstats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.lstat {
+    padding: 26px 28px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+}
+
+.lstat__etiqueta {
+    display: block;
+    margin-top: 18px;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lstat strong {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--serif);
+    font-size: calc(40px * var(--fs));
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--navy);
+}
+
+.lstat small {
+    display: block;
+    margin-top: 8px;
+    font-size: calc(12px * var(--fs));
+    color: #9aa6af;
+}
+
+.lcifra__icono--verde {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lcard--sep {
+    margin-top: 24px;
+}
+
+.lcontador {
+    flex: none;
+    padding: 7px 12px;
+    border-radius: 4px;
+    background: #e6edf0;
+    font-size: calc(12px * var(--fs));
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.lprestamo__der {
+    flex: none;
+    text-align: right;
+}
+
+.lprestamo__der small {
+    display: block;
+    font-size: calc(10.5px * var(--fs));
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #9aa6af;
+}
+
+.lprestamo__der strong {
+    display: block;
+    margin-top: 6px;
+    font-size: calc(15px * var(--fs));
+    color: var(--navy);
+}
+
+/* Historial */
+.lhist {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lhist:last-child {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.lhist__icono {
+    flex: none;
+    font-size: calc(24px * var(--fs));
+    color: var(--suave);
+}
+
+.lhist__fecha {
+    flex: none;
+    font-size: calc(12.5px * var(--fs));
+    color: var(--suave);
+}
+
+.lhist__multa {
+    margin: 6px 0 0;
+    font-size: calc(12.5px * var(--fs));
+    color: #a8382f;
+}
+
+.lchip--devuelto {
+    background: #eef2f3;
+    color: var(--suave);
+}
+
+.lcard__cab--lista .sobretitulo {
+    font-size: calc(13px * var(--fs));
+}
+
+/* =====================================================================
+   MIS RESERVAS  (pegar al final de lector.css)
+   Requiere también el bloque de "Mis préstamos" (lcontador, lhist, lchip--devuelto, lcard--sep)
+   ===================================================================== */
+.lalerta--info {
+    align-items: center;
+    background: #e9eff1;
+    color: var(--navy);
+}
+
+.lalerta--ok {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lalerta__sub {
+    margin-top: 4px !important;
+    font-size: calc(13px * var(--fs));
+    color: var(--suave);
+}
+
+.lpuesto {
+    flex: none;
+    min-width: 130px;
+    padding: 12px 22px;
+    border-radius: 4px;
+    background: #eef2f3;
+    text-align: center;
+}
+
+.lpuesto small {
+    display: block;
+    font-size: calc(10px * var(--fs));
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #9aa6af;
+}
+
+.lpuesto strong {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--serif);
+    font-size: calc(26px * var(--fs));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.lpuesto--lista {
+    background: #e6f1ea;
+}
+
+.lpuesto--lista small,
+.lpuesto--lista strong {
+    color: var(--verde);
+    font-variant-numeric: tabular-nums;
+}
+
+.lprestamo__fecha--ok {
+    color: var(--verde);
+}
+
+.lcancelar {
+    padding: 8px 4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: calc(13.5px * var(--fs));
+    color: var(--suave);
+    cursor: pointer;
+    transition: color .2s;
+}
+
+.lcancelar:hover {
+    color: #a8382f;
+    text-decoration: underline;
+}
+
+/* =====================================================================
+   MIS MULTAS  (pegar al final de lector.css)
+   Requiere los bloques de "Mis préstamos" (lstats, lstat, lcontador, lcard--sep)
+   y de "Mis reservas" (lalerta--info, lalerta__sub)
+   ===================================================================== */
+.lstat strong.lstat__alerta {
+    color: #a8382f;
+}
+
+.lalerta--sep {
+    margin-top: 24px;
+}
+
+.lmulta {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lmulta:last-child {
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.lmulta__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #fbeedf;
+    font-size: calc(20px * var(--fs));
+    color: var(--naranja);
+}
+
+.lmulta__icono--ok {
+    background: #e6f1ea;
+    color: var(--verde);
+}
+
+.lmulta__monto {
+    flex: none;
+    min-width: 120px;
+    text-align: right;
+}
+
+.lmulta__monto strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: calc(24px * var(--fs));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.lmulta__monto small {
+    display: block;
+    margin-top: 2px;
+    font-size: calc(11.5px * var(--fs));
+    color: #9aa6af;
+}
+
+/* =====================================================================
+   MIS FAVORITOS  (pegar al final de lector.css)
+   Requiere el bloque de "Mis reservas" (lalerta--ok).
+   Las tarjetas vienen de estilos.css; aquí solo se ajusta su tamaño de letra
+   a la escala del lector y se agrega el corazón para quitar de favoritos.
+   ===================================================================== */
+.lfav__conteo {
+    margin: 0 0 20px;
+    font-size: calc(14px * var(--fs));
+    color: var(--suave);
+}
+
+.lfav__conteo strong {
+    margin-right: 4px;
+    color: var(--navy);
+}
+
+.tarjetas.lfavs {
+    --fc: calc(var(--fs) + .15);
+    /* escala de la letra de las tarjetas: sube o baja este número */
+    margin-top: 0;
+}
+
+.lfav {
+    position: relative;
+    display: flex;
+    transition: transform .25s ease;
+}
+
+.lfav .tarjeta {
+    flex: 1;
+}
+
+/* El "levantar" al pasar el mouse se aplica a todo el conjunto, para que el corazón se mueva con la tarjeta */
+.lfav:hover {
+    transform: translateY(-6px);
+}
+
+.lfav .tarjeta:hover {
+    transform: none;
+}
+
+/* Se oculta el corazón público (lleva a /login) y se usa el de abajo */
+.lfav .corazon {
+    display: none;
+}
+
+.lfav__quitar {
+    position: absolute;
+    top: 17px;
+    right: 17px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+    font-size: calc(18px * var(--fs) * 1.2);
+    color: #c0605a;
+    cursor: pointer;
+    transition: transform .2s, color .2s;
+}
+
+.lfav__quitar:hover {
+    transform: scale(1.15);
+    color: #a8382f;
+}
+
+/* Letra de las tarjetas según la escala del lector */
+.lfavs .tarjeta__meta {
+    font-size: calc(12.5px * var(--fc));
+}
+
+.lfavs .tarjeta__titulo {
+    font-size: calc(22px * var(--fc));
+}
+
+.lfavs .tarjeta__autor {
+    font-size: calc(14px * var(--fc));
+}
+
+.lfavs .estado {
+    font-size: calc(13px * var(--fc));
+}
+
+.lfavs .portada__titulo {
+    font-size: calc(18px * var(--fc));
+}
+
+/* Cabecera de Favoritos: título más discreto y más aire antes del contador */
+.lcontenido--fav .ltitulo {
+    font-size: calc(clamp(30px, 4.6vw, 60px) * var(--fs) * .85);
+}
+
+.lcontenido--fav .lcabecera {
+    margin-bottom: 34px;
+}
+
+/* =====================================================================
+   HISTORIAL DE LECTURA  (pegar al final de lector.css, ANTES del bloque RESPONSIVE si quieres)
+   Requiere los bloques de Mis préstamos (lstats, lcard--sep, lprestamo__der, lchip--devuelto)
+   y de Mis reservas (lalerta--ok)
+   ===================================================================== */
+.lchip--linea {
+    background: #e6eff6;
+    color: #2f5f87;
+}
+
+/* Texto largo (título del libro) dentro de una tarjeta de resumen */
+.lstat strong.lstat__texto {
+    overflow: hidden;
+    font-size: calc(26px * var(--fs));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.5;
+}
+
+/* Filtros por formato: los chips públicos, a la escala del lector */
+.lfiltros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.lfiltros .chip {
+    padding: 9px 14px;
+    font-size: calc(14px * var(--fs));
+}
+
+.lprestamo__ver {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: calc(18px * var(--fs));
+    color: var(--navy);
+    transition: background .2s;
+}
+
+.lprestamo__ver:hover {
+    background: #eef2f3;
+}
+
+/* =====================================================================
+   EXPLORAR CATÁLOGO  (pegar al final de lector.css)
+   Requiere el bloque de "Mis favoritos" (lfav, lfavs, lfav__quitar) y el de
+   "Mis reservas" (lalerta--ok)
+   ===================================================================== */
+/* Barra de búsqueda y categorías: clases públicas a la escala del lector */
+.lbuscar {
+    margin-top: 0;
+    padding: 18px 22px;
+}
+
+.lbuscar .filtros__buscar i {
+    font-size: calc(20px * var(--fs) * 1.25);
+}
+
+.lbuscar .filtros__buscar input {
+    padding: 13px 0;
+    font-size: calc(15px * var(--fs) * 1.1);
+}
+
+.lbuscar .chip {
+    padding: 11px 16px;
+    font-size: calc(14.5px * var(--fs) * 1.1);
+}
+
+.lresultados {
+    margin: 22px 0 16px;
+    font-size: calc(14px * var(--fs));
+    color: var(--suave);
+}
+
+.lresultados strong {
+    margin: 0 2px;
+    color: var(--navy);
+}
+
+/* Corazón vacío (libro que aún no es favorito) */
+.lfav__quitar--vacio {
+    color: var(--navy);
+}
+
+.lfav__quitar--vacio:hover {
+    color: #c0605a;
+}
+
+/* =====================================================================
+   DETALLE DEL LIBRO (ventana emergente)  (pegar al final de lector.css)
+   Requiere los bloques de Explorar catálogo y Mis favoritos
+   ===================================================================== */
+.lmodal {
+    --fm: calc(var(--fs) + .1);
+    /* escala de la letra de la ventana */
+    max-width: 812px;
+}
+
+.lmodal__contenido {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 48px;
+    padding: 42px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 30px 70px rgba(16, 48, 74, .3);
+}
+
+.lmodal__cerrar {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    z-index: 2;
+}
+
+.lmodal__portada {
+    flex: none;
+}
+
+/* Portada grande (la hecha con CSS de estilos.css, en más grande) */
+.lmodal .portada {
+    width: 225px;
+    height: 338px;
+    gap: 16px;
+    padding: 26px 20px;
+    transform: none;
+}
+
+.lmodal .portada__estrella {
+    font-size: 18px;
+}
+
+.lmodal .portada__titulo {
+    font-size: calc(30px * var(--fm));
+}
+
+.lmodal .portada__autor {
+    font-size: calc(12px * var(--fm));
+    letter-spacing: .14em;
+}
+
+.lmodal__datos {
+    flex: 1;
+    min-width: 0;
+    padding-top: 10px;
+}
+
+.lmodal__meta {
+    margin: 0;
+    font-size: calc(12px * var(--fm));
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--suave);
+}
+
+.lmodal__titulo {
+    margin: 14px 0 0;
+    font-family: var(--serif);
+    font-size: calc(40px * var(--fm));
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--navy);
+}
+
+.lmodal__autor {
+    margin: 12px 0 0;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--borde);
+    font-size: calc(15px * var(--fm));
+    color: var(--suave);
+}
+
+.lmodal__texto {
+    margin: 22px 0 0;
+    font-size: calc(14.5px * var(--fm));
+    color: var(--suave);
+}
+
+.lmodal__estado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 14px 18px;
+    border-radius: 3px;
+    font-size: calc(13px * var(--fm));
+    font-weight: 700;
+}
+
+.lmodal__estado::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.lmodal__estado--ok {
+    background: #eaf4ee;
+    color: var(--verde);
+}
+
+.lmodal__estado--no {
+    background: #fbeedf;
+    color: var(--naranja);
+}
+
+.lmodal__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.lmodal__acciones .boton {
+    padding: 14px 20px;
+    font-size: calc(14px * var(--fm));
+}
+
+.lmodal__fav {
+    color: #c0605a;
+}
+
+/* Fondo detrás de la ventana: azul de la biblioteca con un poco de desenfoque */
+body.lector .modal-backdrop.show {
+    background: #10304a;
+    opacity: .5;
+    backdrop-filter: blur(3px);
+}
+
+/* =====================================================================
+   BIBLIOTECA DIGITAL  (pegar al final de lector.css)
+   Requiere los bloques de Explorar catálogo (lbuscar, lresultados),
+   Mis favoritos (lfavs) y Mis reservas (lalerta--info)
+   ===================================================================== */
+.lbuscar--sep {
+    margin-top: 24px;
+}
+
+.lfavs .lleer {
+    font-size: calc(13px * var(--fc));
+}
+
+.lector .lboton-mini {
+    padding: 11px 16px;
+    font-size: calc(13px * var(--fs));
+}
+
+/* Título de libro largo en la pantalla de lectura */
+.ltitulo--libro {
+    font-size: calc(clamp(26px, 3.4vw, 44px) * var(--fs));
+}
+
+/* Visor del libro */
+.lvisor {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 300px);
+    min-height: 520px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #f4f6f6;
+}
+
+.lvisor--vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-style: dashed;
+    text-align: center;
+    color: var(--suave);
+}
+
+.lvisor--vacio i {
+    font-size: calc(44px * var(--fs));
+    color: var(--dorado);
+}
+
+.lvisor--vacio p {
+    margin: 8px 0 0;
+    font-size: calc(16px * var(--fs));
+    color: var(--navy);
+}
+
+.lvisor--vacio small {
+    font-size: calc(12.5px * var(--fs));
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+/* Pantallas bajitas: se oculta la tarjeta de ayuda para que el menú tenga espacio */
+@media (max-height: 800px) {
+    .layuda {
+        display: none;
+    }
+}
+
+@media (max-width: 1200px) {
+    .lfila {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1000px) {
+    .lector-app {
+        grid-template-columns: 1fr;
+    }
+
+    .lmenu {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 50;
+        width: var(--lmenu);
+        transform: translateX(-100%);
+        transition: transform .3s ease;
+    }
+
+    .menu-abierto .lmenu {
+        transform: none;
+    }
+
+    .menu-abierto .lector-velo {
+        display: block;
+    }
+
+    .lbarra {
+        padding: 0 28px;
+    }
+
+    .lbarra__menu {
+        display: grid;
+    }
+
+    .lbarra__migas {
+        display: none;
+    }
+
+    .lbarra__der {
+        margin-left: auto;
+    }
+
+    .lcontenido {
+        padding: 36px 20px 56px;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .lbarra__fecha,
+    .lbarra__datos,
+    .lbarra__usuario>i,
+    .lbarra__sep {
+        display: none;
+    }
+
+    .lcabecera {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .carne {
+        padding: 24px 22px;
+    }
+
+    .carne__qr {
+        top: 72px;
+        right: 22px;
+        width: 92px;
+        height: 92px;
+    }
+
+    .carne__nombre {
+        max-width: 55%;
+        font-size: calc(26px * var(--fs));
+    }
+
+    .lcard {
+        padding: 22px 20px;
+    }
+
+    .lcifras {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .lcifra {
+        padding: 0;
+        border-left: 0;
+    }
+
+    .lcta {
+        padding: 28px 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lmenu {
+        transition: none;
+    }
+}
+
+@media (max-width: 1000px) {
+    .lstats {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .lprestamo,
+    .lhist {
+        flex-wrap: wrap;
+    }
+
+    .lprestamo__der {
+        text-align: left;
+    }
+
+    .lhist__fecha {
+        width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .lpuesto {
+        width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .lmulta {
+        flex-wrap: wrap;
+    }
+
+    .lmulta__monto {
+        text-align: left;
+    }
+}
+
+/* Columnas según el ancho disponible (el menú lateral le quita espacio a la pantalla) */
+@media (max-width: 1500px) {
+    .tarjetas.lfavs {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 1150px) {
+    .tarjetas.lfavs {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .tarjetas.lfavs {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .lmodal__contenido {
+        flex-direction: column;
+        gap: 24px;
+        padding: 56px 24px 28px;
+    }
+
+    .lmodal .portada {
+        width: 160px;
+        height: 240px;
+    }
+}

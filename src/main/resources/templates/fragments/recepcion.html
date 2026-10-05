@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+
+<body>
+
+    <!-- =====================================================================
+     MENÚ LATERAL DE LA RECEPCIONISTA
+     Uso: <aside th:replace="~{fragments/recepcion :: menu('inicio')}"></aside>
+     "activo" puede ser: inicio, prestamos, devoluciones, reservas, multas, libros, ejemplares, lectores
+     ===================================================================== -->
+    <aside class="lmenu" th:fragment="menu(activo)">
+
+        <a class="marca lmenu__marca" th:href="@{/}">
+            <img class="marca__logo" th:src="@{/img/logo.png}" alt="Logo de la Biblioteca Nacional">
+        </a>
+
+        <!-- Espacio de trabajo: si el usuario tiene más de un rol, se puede cambiar -->
+        <div class="lespacio">
+            <div class="lespacio__tarjeta" th:if="${#lists.size(recepcionista.roles) <= 1}">
+                <span class="lespacio__icono"><i class="bi bi-person-badge"></i></span>
+                <span class="lespacio__texto">
+                    <small>Espacio de trabajo</small>
+                    <strong
+                        th:text="${#lists.isEmpty(recepcionista.roles) ? 'Recepcionista' : recepcionista.roles[0]}">Recepcionista</strong>
+                </span>
+            </div>
+
+            <div class="dropdown" th:if="${#lists.size(recepcionista.roles) > 1}">
+                <button type="button" class="lespacio__tarjeta lespacio__tarjeta--boton" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    <span class="lespacio__icono"><i class="bi bi-person-badge"></i></span>
+                    <span class="lespacio__texto">
+                        <small>Espacio de trabajo</small>
+                        <strong>Recepcionista</strong>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <ul class="dropdown-menu lmenu-desplegable">
+                    <li th:each="rol : ${recepcionista.roles}">
+                        <a class="dropdown-item"
+                            th:href="${rol == 'Lector'} ? @{/lector} : (${rol == 'Recepcionista'} ? @{/recepcion} : @{/admin})"
+                            th:text="${rol}">Recepcionista</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <nav class="lnav" aria-label="Menú de la recepcionista">
+            <p class="lnav__titulo">Ventanilla</p>
+            <a class="lnav__item" th:href="@{/recepcion}" th:classappend="${activo == 'inicio'} ? 'activo'">
+                <i class="bi bi-grid"></i><span>Panel de control</span></a>
+            <a class="lnav__item" th:href="@{/recepcion/prestamos}"
+                th:classappend="${activo == 'prestamos'} ? 'activo'">
+                <i class="bi bi-arrow-up-right"></i><span>Préstamos y devoluciones </span></a>
+            <a class="lnav__item" th:href="@{/recepcion/reservas}" th:classappend="${activo == 'reservas'} ? 'activo'">
+                <i class="bi bi-bookmark-check"></i><span>Reservas</span></a>
+            <a class="lnav__item" th:href="@{/recepcion/multas}" th:classappend="${activo == 'multas'} ? 'activo'">
+                <i class="bi bi-cash-coin"></i><span>Multas</span></a>
+
+            <p class="lnav__titulo">Inventario</p>
+            <a class="lnav__item" th:href="@{/recepcion/libros}" th:classappend="${activo == 'libros'} ? 'activo'">
+                <i class="bi bi-journal-plus"></i><span>Libros</span></a>
+            <a class="lnav__item" th:href="@{/recepcion/ejemplares}"
+                th:classappend="${activo == 'ejemplares'} ? 'activo'">
+                <i class="bi bi-upc"></i><span>Ejemplares</span></a>
+
+            <p class="lnav__titulo">Consulta</p>
+            <a class="lnav__item" th:href="@{/recepcion/lectores}" th:classappend="${activo == 'lectores'} ? 'activo'">
+                <i class="bi bi-people"></i><span>Lectores</span></a>
+            <a class="lnav__item" th:href="@{/recepcion/catalogo}">
+                <i class="bi bi-search"></i><span>Consultar catálogo</span></a>
+        </nav>
+
+        <div class="lmenu__pie">
+            <div class="layuda">
+                <i class="bi bi-question-circle"></i>
+                <h3>¿Necesitas ayuda?</h3>
+                <p>Estamos aquí para ayudarte con lo que necesites.</p>
+                <a class="enlace-flecha" th:href="@{/nosotros}">Contactar soporte <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <a class="lvolver" th:href="@{/}"><i class="bi bi-box-arrow-left"></i><span>Volver al sitio
+                    público</span></a>
+        </div>
+    </aside>
+
+
+    <!-- =====================================================================
+     BARRA SUPERIOR DE LA RECEPCIONISTA
+     Uso: <header th:replace="~{fragments/recepcion :: barra('Panel de control')}"></header>
+     ===================================================================== -->
+    <header class="lbarra" th:fragment="barra(pagina)">
+
+        <button type="button" class="lbarra__menu" data-menu-abrir aria-label="Abrir menú">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <nav class="lbarra__migas" aria-label="Ruta de navegación">
+            <a th:href="@{/}">Biblioteca Nacional</a>
+            <i class="bi bi-chevron-right"></i>
+            <strong th:text="${pagina}">Panel de control</strong>
+        </nav>
+
+        <div class="lbarra__der">
+            <span class="lbarra__fecha"><i class="bi bi-calendar3"></i> <span th:text="${hoyTexto}">3 de octubre de
+                    2026</span></span>
+
+            <!-- Avisos -->
+            <div class="dropdown">
+                <button type="button" class="lbarra__campana" data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="Avisos">
+                    <i class="bi bi-bell"></i>
+                    <span class="lbarra__punto" th:if="${!#lists.isEmpty(avisos)}"></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end lmenu-desplegable lavisos">
+                    <li class="lavisos__titulo">Avisos</li>
+                    <li class="lavisos__item" th:each="aviso : ${avisos}" th:text="${aviso.titulo}">Aviso</li>
+                    <li class="lavisos__vacio" th:if="${#lists.isEmpty(avisos)}">No tienes avisos nuevos.</li>
+                </ul>
+            </div>
+
+            <span class="lbarra__sep"></span>
+
+            <!-- Usuario -->
+            <div class="dropdown">
+                <button type="button" class="lbarra__usuario" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="lbarra__avatar" th:text="${recepcionista.iniciales}">AC</span>
+                    <span class="lbarra__datos">
+                        <strong th:text="${recepcionista.nombreCompleto}">Ana Castillo</strong>
+                        <small
+                            th:text="${#lists.isEmpty(recepcionista.roles) ? 'Recepcionista' : recepcionista.roles[0]}">Recepcionista</small>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end lmenu-desplegable">
+                    <!-- Cuando agreguemos Spring Security, esto pasa a ser un formulario POST a /logout -->
+                    <li>
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Cerrar
+                                sesión</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+</body>
+
+</html>

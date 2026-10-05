@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Mis préstamos')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('prestamos')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Mis préstamos')}"></header>
+
+        <main class="lcontenido">
+
+            <!-- Alerta: multas por retraso (regla: bloqueo a los 3 días) -->
+            <div class="lalerta lalerta--error" th:if="${multasPendientes.signum() > 0}">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p><strong>Tienes libros vencidos: S/ <span th:text="${#numbers.formatDecimal(multasPendientes, 1, 2)}">4.00</span> en multas.</strong>
+                    La multa es de S/ 4 por día. A los 3 días de retraso tu cuenta se bloquea; devuélvelos en ventanilla.</p>
+            </div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Mi espacio · Préstamos</p>
+                    <h1 class="ltitulo">Mis préstamos</h1>
+                    <p class="lsub">Consulta tus lecturas actuales y el historial de libros que te han acompañado.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-journal-check"></i></span>
+                    <span class="lstat__etiqueta">Préstamos activos</span>
+                    <strong th:text="${#numbers.formatInteger(#lists.size(prestamos), 2)}">02</strong>
+                    <small th:text="'De ' + ${maxPrestamos} + ' préstamos permitidos'">De 3 préstamos permitidos</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-calendar3"></i></span>
+                    <span class="lstat__etiqueta">Próxima devolución</span>
+                    <strong th:if="${proximo != null}" th:text="${proximo.fechaLimiteTexto}">7 oct 2026</strong>
+                    <strong th:if="${proximo == null}">—</strong>
+                    <small th:if="${proximo != null}" th:text="${proximo.titulo}">Cien años de soledad</small>
+                    <small th:if="${proximo == null}">No tienes devoluciones pendientes</small>
+                </article>
+
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-clock-history"></i></span>
+                    <span class="lstat__etiqueta">Libros leídos</span>
+                    <strong th:text="${librosLeidos}">18</strong>
+                    <small>Desde que te uniste</small>
+                </article>
+            </section>
+
+            <!-- Préstamos activos -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">En tus manos</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Préstamos activos</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(prestamos)} + ' de ' + ${maxPrestamos} + ' libros'">2 de 3 libros</span>
+                </header>
+
+                <ul class="llista" th:if="${!#lists.isEmpty(prestamos)}">
+                    <li class="lprestamo" th:each="p : ${prestamos}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${p.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${p.titulo}">Título</b><small th:text="${p.autor}">Autor</small>
+                        </div>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${p.titulo}">Título</h3>
+                            <p class="lprestamo__autor"><span th:text="${p.autor}">Autor</span> · Préstamo: <span th:text="${p.fechaPrestamoTexto}">23 sept 2026</span></p>
+                            <p class="lprestamo__multa" th:if="${p.estado == 'VENCIDO'}">
+                                Multa acumulada: S/ <span th:text="${#numbers.formatDecimal(p.multa, 1, 2)}">4.00</span>
+                            </p>
+                        </div>
+                        <div class="lprestamo__der">
+                            <small>Fecha de devolución</small>
+                            <strong th:text="${p.fechaLimiteTexto}">7 oct 2026</strong>
+                        </div>
+                        <span class="lchip lchip--plazo" th:if="${p.estado == 'EN_PLAZO'}">En plazo</span>
+                        <span class="lchip lchip--proximo" th:if="${p.estado == 'PROXIMO'}">Próximo a vencer</span>
+                        <span class="lchip lchip--vencido" th:if="${p.estado == 'VENCIDO'}">Vencido</span>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${#lists.isEmpty(prestamos)}">
+                    <i class="bi bi-journal-bookmark"></i>
+                    <p>No tienes préstamos activos.</p>
+                    <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </article>
+
+            <!-- Historial -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Tus lecturas</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Historial de préstamos</h2>
+                    </div>
+                </header>
+
+                <ul class="llista" th:if="${!#lists.isEmpty(historial)}">
+                    <li class="lhist" th:each="h : ${historial}">
+                        <i class="bi bi-book lhist__icono"></i>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${h.titulo}">Título</h3>
+                            <p class="lprestamo__autor" th:text="${h.autor}">Autor</p>
+                            <p class="lhist__multa" th:if="${h.diasRetraso > 0}">
+                                Devuelto con <span th:text="${h.diasRetraso}">2</span> días de retraso ·
+                                Multa S/ <span th:text="${#numbers.formatDecimal(h.multa, 1, 2)}">8.00</span>
+                                (<span th:text="${h.estadoMulta == 'PAGADA'} ? 'pagada' : 'pendiente de pago'">pagada</span>)
+                            </p>
+                        </div>
+                        <span class="lhist__fecha">Devuelto el <span th:text="${h.fechaDevolucionTexto}">18 ago 2026</span></span>
+                        <span class="lchip lchip--devuelto">Devuelto</span>
+                    </li>
+                </ul>
+
+                <div class="lvacio" th:if="${#lists.isEmpty(historial)}">
+                    <i class="bi bi-clock-history"></i>
+                    <p>Aún no has devuelto ningún libro.</p>
+                </div>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

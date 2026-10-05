@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+<article class="tarjeta" th:fragment="tarjeta(libro)">
+    <div class="tarjeta__portada">
+        <a class="corazon" th:href="@{/login}" aria-label="Guardar en favoritos (requiere iniciar sesión)">
+            <i class="bi bi-heart"></i>
+        </a>
+        <div class="portada" th:classappend="'portada--' + ${libro.portada}">
+            <span class="portada__estrella">✦</span>
+            <span class="portada__titulo" th:text="${libro.titulo}">Título</span>
+            <span class="portada__linea"></span>
+            <span class="portada__autor" th:text="${libro.autor}">Autor</span>
+        </div>
+    </div>
+    <div class="tarjeta__cuerpo">
+        <p class="tarjeta__meta" th:text="${libro.categoria} + ' · ' + ${libro.anio}">Literatura · 1967</p>
+        <h3 class="tarjeta__titulo" th:text="${libro.titulo}">Título</h3>
+        <p class="tarjeta__autor" th:text="${libro.autor}">Autor</p>
+        <div class="tarjeta__pie">
+            <span class="estado estado--disponible" th:if="${libro.disponibles > 0}"
+                  th:text="${libro.disponibles == 1 ? '1 disponible' : libro.disponibles + ' disponibles'}">3 disponibles</span>
+            <span class="estado estado--prestamo" th:unless="${libro.disponibles > 0}">En préstamo</span>
+            <a class="tarjeta__ver" th:href="@{/catalogo/{id}(id=${libro.id})}"
+               th:attr="aria-label=|Ver ${libro.titulo}|"><i class="bi bi-arrow-up-right"></i></a>
+        </div>
+    </div>
+</article>
+</body>
+</html>

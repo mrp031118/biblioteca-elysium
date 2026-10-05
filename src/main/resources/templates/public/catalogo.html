@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Catálogo')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('catalogo')}"></div>
+
+<main>
+
+    <section class="catalogo">
+        <div class="contenedor">
+
+            <!-- ===== ENCABEZADO ===== -->
+            <p class="sobretitulo">Patrimonio bibliográfico · Catálogo público</p>
+            <h1 class="titulo titulo--grande">Un universo de historias<span class="punto">.</span></h1>
+            <p class="catalogo__intro">Explora nuestra colección y encuentra tu próxima lectura. La disponibilidad se actualiza con cada préstamo y devolución.</p>
+
+            <!-- ===== BÚSQUEDA Y CATEGORÍAS ===== -->
+            <div class="filtros">
+                <form class="filtros__buscar" th:action="@{/catalogo}" method="get" role="search">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" th:value="${filtro.q}"
+                           placeholder="Buscar por título, autor o categoría…"
+                           aria-label="Buscar en el catálogo">
+                    <input type="hidden" name="categoria" th:value="${filtro.categoria}">
+                </form>
+
+                <nav class="filtros__categorias" aria-label="Categorías">
+                    <a class="chip" th:each="c : ${categorias}"
+                       th:text="${c}"
+                       th:href="${c == 'Todos'} ? @{/catalogo(q=${filtro.q})} : @{/catalogo(categoria=${c}, q=${filtro.q})}"
+                       th:classappend="${c == filtro.categoria} ? 'chip--activo'"
+                       th:attr="aria-current=${c == filtro.categoria} ? 'true' : null">Todos</a>
+                </nav>
+            </div>
+
+            <!-- ===== RESULTADOS ===== -->
+            <div class="resultados">
+                <span>Mostrando <strong th:text="${#lists.size(libros)}">8</strong>
+                    <span th:text="${#lists.size(libros) == 1} ? 'resultado' : 'resultados'">resultados</span></span>
+                <span class="resultados__nota"><i class="bi bi-sliders"></i> Disponibilidad sujeta a cambios</span>
+            </div>
+
+            <div class="tarjetas tarjetas--catalogo" th:if="${!libros.isEmpty()}">
+                <th:block th:each="libro : ${libros}">
+                    <th:block th:replace="~{fragments/tarjeta-libro :: tarjeta(${libro})}"></th:block>
+                </th:block>
+            </div>
+
+            <!-- ===== SIN RESULTADOS ===== -->
+            <div class="vacio" th:if="${libros.isEmpty()}">
+                <i class="bi bi-book"></i>
+                <h2>No encontramos libros con esa búsqueda</h2>
+                <p>Prueba con otro título o autor, o vuelve a ver toda la colección.</p>
+                <a class="boton boton--secundario" th:href="@{/catalogo}">Ver todo el catálogo</a>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

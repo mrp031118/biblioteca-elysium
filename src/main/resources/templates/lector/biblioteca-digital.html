@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Biblioteca digital')}"></head>
+<body class="lector">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/lector :: menu('biblioteca')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/lector :: barra('Biblioteca digital')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Explorar · Biblioteca digital</p>
+                    <h1 class="ltitulo">Biblioteca digital</h1>
+                    <p class="lsub">Lee en línea los libros de la colección, cuando quieras y desde donde estés.</p>
+                </div>
+            </section>
+
+            <!-- Regla: los libros en línea no son préstamos -->
+            <div class="lalerta lalerta--info">
+                <i class="bi bi-tablet-landscape"></i>
+                <div>
+                    <p><strong>Lectura sin esperas</strong></p>
+                    <p class="lalerta__sub">Los libros en línea siempre están disponibles: no cuentan como préstamo, no tienen multas y no necesitas reservarlos.</p>
+                </div>
+            </div>
+
+            <!-- Seguir leyendo (desde historial_lectura) -->
+            <article class="lcard" th:if="${!seguir.isEmpty()}">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Retoma donde lo dejaste</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Seguir leyendo</h2>
+                    </div>
+                    <a class="enlace-flecha" th:href="@{/lector/historial(formato='EN_LINEA')}">Ver historial <i class="bi bi-arrow-right"></i></a>
+                </header>
+
+                <ul class="llista">
+                    <li class="lprestamo" th:each="h : ${seguir}">
+                        <div class="portada-mini" th:classappend="'portada--' + ${h.portada}" aria-hidden="true">
+                            <span>✦</span><b th:text="${h.titulo}">Título</b><small th:text="${h.autor}">Autor</small>
+                        </div>
+                        <div class="lprestamo__datos">
+                            <h3 th:text="${h.titulo}">Título</h3>
+                            <p class="lprestamo__autor" th:text="${h.autor}">Autor</p>
+                        </div>
+                        <div class="lprestamo__der">
+                            <small>Última lectura</small>
+                            <strong th:text="${h.ultimaConsultaTexto}">1 oct 2026, 14:30</strong>
+                        </div>
+                        <a class="boton boton--secundario lboton-mini" th:href="@{/lector/biblioteca-digital/{id}(id=${h.libroId})}">
+                            Continuar <i class="bi bi-arrow-right"></i></a>
+                    </li>
+                </ul>
+            </article>
+
+            <!-- Búsqueda y categorías (clases del catálogo público) -->
+            <div class="filtros lbuscar lbuscar--sep">
+                <form class="filtros__buscar" th:action="@{/lector/biblioteca-digital}" method="get" role="search">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" th:value="${q}"
+                           placeholder="Buscar por título, autor o categoría…"
+                           aria-label="Buscar en la biblioteca digital">
+                    <input type="hidden" name="categoria" th:value="${categoria}">
+                </form>
+
+                <nav class="filtros__categorias" aria-label="Categorías">
+                    <a class="chip" th:each="c : ${categorias}"
+                       th:text="${c}"
+                       th:href="${c == 'Todos'} ? @{/lector/biblioteca-digital(q=${q})} : @{/lector/biblioteca-digital(categoria=${c}, q=${q})}"
+                       th:classappend="${c == categoria} ? 'chip--activo'"
+                       th:attr="aria-current=${c == categoria} ? 'true' : null">Todos</a>
+                </nav>
+            </div>
+
+            <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">6</strong>
+                <span th:text="${#lists.size(libros) == 1} ? 'libro en línea' : 'libros en línea'">libros en línea</span></p>
+
+            <!-- Tarjetas (clases de estilos.css) -->
+            <div class="tarjetas lfavs" th:if="${!libros.isEmpty()}">
+                <article class="tarjeta" th:each="libro : ${libros}">
+                    <div class="tarjeta__portada">
+                        <div class="portada" th:classappend="'portada--' + ${libro.portada}">
+                            <span class="portada__estrella">✦</span>
+                            <span class="portada__titulo" th:text="${libro.titulo}">Título</span>
+                            <span class="portada__linea"></span>
+                            <span class="portada__autor" th:text="${libro.autor}">Autor</span>
+                        </div>
+                    </div>
+                    <div class="tarjeta__cuerpo">
+                        <p class="tarjeta__meta" th:text="${libro.categoria} + ' · ' + ${libro.anio} + ' · ' + ${libro.paginas} + ' págs.'">Literatura · 1949 · 180 págs.</p>
+                        <h3 class="tarjeta__titulo" th:text="${libro.titulo}">Título</h3>
+                        <p class="tarjeta__autor" th:text="${libro.autor}">Autor</p>
+                        <div class="tarjeta__pie">
+                            <span class="estado estado--disponible">Siempre disponible</span>
+                            <a class="enlace-flecha lleer" th:href="@{/lector/biblioteca-digital/{id}(id=${libro.id})}"
+                               th:attr="aria-label=|Leer ${libro.titulo}|">Leer ahora <i class="bi bi-arrow-up-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Sin resultados -->
+            <div class="lcard" th:if="${libros.isEmpty()}">
+                <div class="lvacio">
+                    <i class="bi bi-tablet-landscape"></i>
+                    <p>No encontramos libros en línea con esa búsqueda.</p>
+                    <a class="enlace-flecha" th:href="@{/lector/biblioteca-digital}">Ver toda la biblioteca digital <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>
