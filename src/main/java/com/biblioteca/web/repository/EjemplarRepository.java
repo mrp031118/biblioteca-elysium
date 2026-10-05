@@ -1,8 +1,10 @@
 package com.biblioteca.web.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import com.biblioteca.web.entity.Ejemplar;
 
@@ -11,4 +13,10 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
     Optional<Ejemplar> findByCodigoBarras(String codigoBarras);
 
     long countByLibroIdAndEstado(Long libroId, Ejemplar.Estado estado);
+
+    // ---- Paso 4 (catálogo) ----
+
+    /** Stock calculado: cuántos ejemplares hay por libro y estado. Cada fila: [libro_id, estado, cantidad]. */
+    @Query("select e.libro.id, e.estado, count(e) from Ejemplar e group by e.libro.id, e.estado")
+    List<Object[]> contarPorLibroYEstado();
 }

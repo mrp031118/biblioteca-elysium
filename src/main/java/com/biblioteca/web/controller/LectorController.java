@@ -203,7 +203,7 @@ public class LectorController {
                                     @RequestParam(defaultValue = "Todos") String categoria,
                                     Model model) {
         model.addAttribute("libros", lectorService.bibliotecaDigital(q, categoria));
-        model.addAttribute("categorias", lectorService.categoriasCatalogo());
+        model.addAttribute("categorias", lectorService.categoriasDigital());   // Paso 4: filtros propios de los libros en línea
         model.addAttribute("seguir", lectorService.seguirLeyendo());
         model.addAttribute("q", q);
         model.addAttribute("categoria", categoria);

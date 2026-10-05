@@ -45,6 +45,14 @@ public class Libro {
     @Column(nullable = true, length = 300)
     private String archivoUrl;
 
+    /** Categoría o género del título (Literatura, Historia, Ensayo...). Sale en las tarjetas y en los filtros. */
+    @Column(nullable = false, length = 60)
+    private String categoria = "General";
+
+    /** Año de publicación (columna anio_publicacion). Puede faltar: entonces la tarjeta no lo muestra. */
+    @Column(nullable = true)
+    private Integer anioPublicacion;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "libro_autor",
             joinColumns = @JoinColumn(name = "libro_id"),

@@ -19,7 +19,7 @@
                     <h1 class="ltitulo ltitulo--libro" th:text="${libro.titulo}">El Aleph</h1>
                     <p class="lsub"><span th:text="${libro.autor}">Jorge Luis Borges</span> ·
                         <span th:text="${libro.categoria}">Literatura</span> ·
-                        <span th:text="${libro.anio}">1949</span> ·
+                        <th:block th:if="${libro.anio > 0}"><span th:text="${libro.anio}">1949</span> ·</th:block>
                         <span th:text="${libro.paginas}">180</span> págs.</p>
                 </div>
                 <a class="boton boton--secundario" th:href="@{/lector/biblioteca-digital}"><i class="bi bi-arrow-left"></i> Volver a la biblioteca</a>

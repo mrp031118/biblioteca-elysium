@@ -155,7 +155,7 @@
         document.getElementById('mPortada').className = 'portada portada--' + d.portada;
         texto('mPortadaTitulo', d.titulo);
         texto('mPortadaAutor', d.autor);
-        texto('mMeta', d.categoria + ' · ' + d.anio);
+        texto('mMeta', parseInt(d.anio, 10) > 0 ? d.categoria + ' · ' + d.anio : d.categoria);
         texto('modalLibroTitulo', d.titulo);
         texto('mAutor', d.autor);
 

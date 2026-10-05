@@ -14,7 +14,7 @@
         </div>
     </div>
     <div class="tarjeta__cuerpo">
-        <p class="tarjeta__meta" th:text="${libro.categoria} + ' · ' + ${libro.anio}">Literatura · 1967</p>
+        <p class="tarjeta__meta" th:text="${libro.anio > 0 ? libro.categoria + ' · ' + libro.anio : libro.categoria}">Literatura · 1967</p>
         <h3 class="tarjeta__titulo" th:text="${libro.titulo}">Título</h3>
         <p class="tarjeta__autor" th:text="${libro.autor}">Autor</p>
         <div class="tarjeta__pie">
