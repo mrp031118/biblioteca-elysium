@@ -56,4 +56,10 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
     @Modifying
     @Query(value = "DELETE FROM favorito WHERE usuario_id = :usuarioId AND libro_id = :libroId", nativeQuery = true)
     int quitarFavorito(@Param("usuarioId") Long usuarioId, @Param("libroId") Long libroId);
+
+    // ---- Paso 5 (Recepcionista) ----
+
+    /** Busca por ISBN sin importar los guiones: la pistola lectora envía solo los 13 dígitos. */
+    @Query(value = "SELECT * FROM libro WHERE REPLACE(isbn, '-', '') = :isbn", nativeQuery = true)
+    Optional<Libro> buscarPorIsbnSinGuiones(@Param("isbn") String isbn);
 }

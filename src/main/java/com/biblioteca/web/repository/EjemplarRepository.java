@@ -1,5 +1,6 @@
 package com.biblioteca.web.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +20,16 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
     /** Stock calculado: cuántos ejemplares hay por libro y estado. Cada fila: [libro_id, estado, cantidad]. */
     @Query("select e.libro.id, e.estado, count(e) from Ejemplar e group by e.libro.id, e.estado")
     List<Object[]> contarPorLibroYEstado();
+
+    // ---- Paso 5 (Recepcionista) ----
+
+    List<Ejemplar> findByLibroIdOrderByIdAsc(Long libroId);
+
+    /** Se usa justo antes de prestar: pregunta a la base (no a la memoria) si la copia sigue en ese estado. */
+    boolean existsByIdAndEstado(Long id, Ejemplar.Estado estado);
+
+    long countByEstado(Ejemplar.Estado estado);
+
+    @EntityGraph(attributePaths = { "libro", "registradoPor" })
+    List<Ejemplar> findTop5ByOrderByFechaIngresoDesc();
 }

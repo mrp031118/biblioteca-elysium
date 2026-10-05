@@ -2,177 +2,232 @@ package com.biblioteca.web.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.biblioteca.web.dto.ControlDto;
 import com.biblioteca.web.dto.DevolucionRegistradaDto;
-import com.biblioteca.web.dto.EjemplarVentanillaDto;
-import com.biblioteca.web.dto.LectorVentanillaDto;
 import com.biblioteca.web.dto.VerificacionDevolucionDto;
+import com.biblioteca.web.entity.Ejemplar;
+import com.biblioteca.web.entity.Libro;
+import com.biblioteca.web.entity.Multa;
+import com.biblioteca.web.entity.Prestamo;
+import com.biblioteca.web.entity.Reserva;
+import com.biblioteca.web.entity.Usuario;
+import com.biblioteca.web.repository.EjemplarRepository;
+import com.biblioteca.web.repository.LibroRepository;
+import com.biblioteca.web.repository.MultaRepository;
+import com.biblioteca.web.repository.PrestamoRepository;
+import com.biblioteca.web.repository.ReservaRepository;
+import com.biblioteca.web.repository.UsuarioRepository;
+import com.biblioteca.web.security.UsuarioActual;
 
 /**
- * Registro de devoluciones en ventanilla.
+ * Registro de devoluciones en ventanilla, con datos reales.
  *
- * POR AHORA USA DATOS DE PRUEBA EN MEMORIA. Más adelante, buscar() consulta la base de datos y
- * registrar() se convierte en UNA transacción (@Transactional) que:
+ * registrar() es UNA transacción: o se guarda todo o no se guarda nada.
  *   1. cierra el préstamo: estado = 'DEVUELTO', fecha_devolucion = hoy, devuelto_en = ahora,
- *      recibido_por = recepcionista logueada (los 3 son obligatorios por ck_prestamo_devuelto)
- *   2. si hubo retraso: INSERT INTO multa (prestamo_id, dias_retraso, monto = dias x 4, estado = 'PENDIENTE')
+ *      recibido_por = recepcionista de la sesión (los 3 son obligatorios por ck_prestamo_devuelto)
+ *   2. si hubo retraso: guarda la multa (dias_retraso, monto = días x S/ 4, estado = 'PENDIENTE')
  *   3. si el retraso llega a 3 días: usuario.estado = 'BLOQUEADO' y veces_bloqueado + 1
- *      (si ya tenía un bloqueo antes: 'BLOQUEADO_PERMANENTE')
+ *      (si ya había tenido un bloqueo antes: 'BLOQUEADO_PERMANENTE')
  *   4. ejemplar.estado = 'DANADO' si llegó dañado; si no, 'DISPONIBLE'
- *   5. si no está dañado y hay cola (reserva EN_COLA del libro): la de menor posicion pasa a
- *      'DISPONIBLE' con fecha_vence = ahora + 24 h, y a las demás se les resta 1 a posicion
+ *   5. si no está dañado y hay fila de espera, la copia se aparta para el primero (24 h para recogerla)
  */
 @Service
 public class DevolucionVentanillaService {
 
-    private static final BigDecimal MULTA_POR_DIA = new BigDecimal("4");   // regla: S/ 4 por día
     private static final int DIAS_BLOQUEO = 3;                            // regla: bloqueo a los 3 días
     private static final Locale ES = Locale.forLanguageTag("es-PE");
 
-    // ------------------------------------------------ datos de prueba
-    private record LibroMock(Long id, String isbn, String titulo, String autor, String portada, int paginas) { }
+    private final VentanillaApoyo apoyo;
+    private final UsuarioActual usuarioActual;
+    private final UsuarioRepository usuarios;
+    private final LibroRepository libros;
+    private final EjemplarRepository ejemplares;
+    private final PrestamoRepository prestamos;
+    private final ReservaRepository reservas;
+    private final MultaRepository multas;
+    private final FilaReservasService fila;
 
-    private record LectorMock(Long id, String nombre, String iniciales, String numero, String dni,
-                              String estado, int vecesBloqueado, BigDecimal multas) { }
-
-    /** Un préstamo abierto. diasParaLimite negativo = días de retraso. */
-    private record PrestamoMock(Long id, String codigo, LibroMock libro, String ubicacion, LectorMock lector,
-                                int diasDesdePrestamo, int diasParaLimite) { }
-
-    private record ColaMock(Long libroId, String lector, int posicion) { }
-
-    private static final LibroMock CIEN = new LibroMock(1L, "9788437604947", "Cien años de soledad", "Gabriel García Márquez", "teal", 471);
-    private static final LibroMock RAYUELA = new LibroMock(2L, "9788437604954", "Rayuela", "Julio Cortázar", "arena", 600);
-    private static final LibroMock TUNEL = new LibroMock(4L, "9789500722469", "El túnel", "Ernesto Sabato", "azul", 160);
-
-    private static final LectorMock MARIA = new LectorMock(1L, "María González", "MG", "BN-2022-08471", "70123456", "ACTIVO", 0, BigDecimal.ZERO);
-    private static final LectorMock CARLOS = new LectorMock(2L, "Carlos Méndez", "CM", "BN-2023-01532", "71234567", "ACTIVO", 0, BigDecimal.ZERO);
-    private static final LectorMock PEDRO = new LectorMock(3L, "Pedro Salas", "PS", "BN-2021-00977", "45879632", "BLOQUEADO", 1, new BigDecimal("12.00"));
-    private static final LectorMock LUCIA = new LectorMock(4L, "Lucía Ramos", "LR", "BN-2024-03310", "72589631", "ACTIVO", 0, new BigDecimal("8.00"));
-
-    private static final List<PrestamoMock> PRESTAMOS = List.of(
-            new PrestamoMock(1L, "BIB-000102", CIEN, "Estante A-2 · Literatura", MARIA, 4, 10),     // a tiempo
-            new PrestamoMock(2L, "BIB-000203", RAYUELA, "Estante A-1 · Literatura", CARLOS, 15, -1), // 1 día: hay cola
-            new PrestamoMock(3L, "BIB-000103", CIEN, "Estante A-2 · Literatura", PEDRO, 17, -3),     // 3 días: bloqueo
-            new PrestamoMock(4L, "BIB-000402", TUNEL, "Estante A-1 · Literatura", LUCIA, 9, -2));    // 2 días: multa
-
-    // Cola de espera de "Rayuela" (reserva EN_COLA ordenada por posicion)
-    private static final List<ColaMock> COLA = List.of(
-            new ColaMock(2L, "Andrea Torres", 1),
-            new ColaMock(2L, "Diego Paredes", 2));
-
-    /** Códigos de barras ya devueltos en esta sesión de prueba. */
-    private final Set<String> devueltos = ConcurrentHashMap.newKeySet();
+    public DevolucionVentanillaService(VentanillaApoyo apoyo, UsuarioActual usuarioActual, UsuarioRepository usuarios,
+                                       LibroRepository libros, EjemplarRepository ejemplares,
+                                       PrestamoRepository prestamos, ReservaRepository reservas,
+                                       MultaRepository multas, FilaReservasService fila) {
+        this.apoyo = apoyo;
+        this.usuarioActual = usuarioActual;
+        this.usuarios = usuarios;
+        this.libros = libros;
+        this.ejemplares = ejemplares;
+        this.prestamos = prestamos;
+        this.reservas = reservas;
+        this.multas = multas;
+        this.fila = fila;
+    }
 
     // ------------------------------------------------- verificar
+    /** Paso 1 de la pantalla: muestra multa, bloqueo, fila de espera y estante. NO guarda nada. */
+    @Transactional(readOnly = true)
     public VerificacionDevolucionDto verificar(String texto) {
         List<ControlDto> controles = new ArrayList<>();
-        PrestamoMock p = buscar(texto, controles);
+        Prestamo p = buscar(texto, controles);
         if (p == null) {
             return new VerificacionDevolucionDto(null, null, controles, false, "", "", 0, BigDecimal.ZERO, null, null, 0, "");
         }
+        Usuario lector = p.getUsuario();
+        Ejemplar ejemplar = p.getEjemplar();
+        int retraso = VentanillaApoyo.diasRetraso(p);
 
-        LocalDate hoy = LocalDate.now();
-        int retraso = Math.max(0, -p.diasParaLimite());
-        BigDecimal multa = MULTA_POR_DIA.multiply(BigDecimal.valueOf(retraso));
+        List<Reserva> cola = reservas.findByLibroIdAndEstadoOrderByPosicionAsc(ejemplar.getLibro().getId(),
+                Reserva.Estado.EN_COLA);
+        String primero = cola.isEmpty() ? null : VentanillaApoyo.nombre(cola.get(0).getUsuario());
 
-        List<ColaMock> cola = COLA.stream().filter(c -> c.libroId().equals(p.libro().id())).toList();
-        String reservaLector = cola.isEmpty() ? null : cola.get(0).lector();
-
-        int activos = (int) PRESTAMOS.stream()
-                .filter(x -> x.lector().id().equals(p.lector().id()) && !devueltos.contains(normalizar(x.codigo())))
-                .count();
-        LectorVentanillaDto lector = new LectorVentanillaDto(p.lector().id(), p.lector().nombre(), p.lector().iniciales(),
-                p.lector().numero(), p.lector().dni(), p.lector().estado(), activos, p.lector().multas());
-        EjemplarVentanillaDto ejemplar = new EjemplarVentanillaDto(p.id(), p.codigo(), p.libro().isbn(), p.libro().titulo(),
-                p.libro().autor(), p.libro().portada(), p.libro().paginas(), p.ubicacion(), "PRESTADO");
-
-        return new VerificacionDevolucionDto(lector, ejemplar, controles, true,
-                formato(hoy.minusDays(p.diasDesdePrestamo())), formato(hoy.plusDays(p.diasParaLimite())),
-                retraso, multa, bloqueoTexto(p.lector(), retraso), reservaLector, cola.size(), p.ubicacion());
+        return new VerificacionDevolucionDto(apoyo.lectorDto(lector), apoyo.ejemplarDto(ejemplar), controles, true,
+                VentanillaApoyo.fecha(p.getFechaPrestamo()), VentanillaApoyo.fecha(p.getFechaLimite()),
+                retraso, multa(retraso), bloqueoTexto(lector, retraso), primero, cola.size(),
+                VentanillaApoyo.ubicacion(ejemplar));
     }
 
     // ------------------------------------------------- registrar
-    /** Vuelve a verificar (nunca se confía solo en lo que mostró la pantalla) y registra si todo está bien. */
+    /**
+     * Paso 2: vuelve a buscar el préstamo (nunca se confía solo en lo que mostró la pantalla) y lo cierra.
+     * Devuelve vacío si ya no hay un préstamo abierto para ese ejemplar (por ejemplo, si ya se devolvió).
+     */
+    @Transactional
     public Optional<DevolucionRegistradaDto> registrar(String texto, boolean danado) {
-        VerificacionDevolucionDto v = verificar(texto);
-        if (!v.valido()) {
+        Prestamo encontrado = buscar(texto, new ArrayList<>());
+        if (encontrado == null) {
             return Optional.empty();
         }
-        // TODO: aquí va el guardado real en la base de datos (ver la nota de la clase)
-        devueltos.add(normalizar(v.ejemplar().codigoBarras()));
+        Long prestamoId = encontrado.getId();
+        Ejemplar ejemplar = encontrado.getEjemplar();
+        Libro libro = ejemplar.getLibro();
 
+        // Se toman el lector y el libro: nadie más mueve su cuenta ni la fila de este título mientras tanto
+        Usuario lector = usuarios.bloquearPorId(encontrado.getUsuario().getId()).orElseThrow();
+        libros.bloquearPorId(libro.getId());
+
+        // Con todo tomado, se confirma en la base que el préstamo sigue abierto (dos clics o dos ventanillas a la vez)
+        Prestamo p = prestamos.findByEjemplarIdAndEstadoIn(ejemplar.getId(), VentanillaApoyo.PRESTAMO_ABIERTO)
+                .filter(x -> x.getId().equals(prestamoId) && x.getEstado() != Prestamo.Estado.DEVUELTO)
+                .orElse(null);
+        if (p == null) {
+            return Optional.empty();
+        }
+
+        int retraso = VentanillaApoyo.diasRetraso(p);
+        BigDecimal monto = multa(retraso);
+        String bloqueo = bloqueoTexto(lector, retraso);
+
+        // 1. Cierra el préstamo
+        p.setEstado(Prestamo.Estado.DEVUELTO);
+        p.setFechaDevolucion(LocalDate.now());
+        p.setDevueltoEn(LocalDateTime.now());
+        p.setRecibidoPor(usuarios.getReferenceById(usuarioActual.id()));          // auditoría: quién lo recibió
+
+        // 2. Multa por retraso (una sola fila por préstamo: si ya existía, se actualiza)
+        if (retraso > 0) {
+            Multa m = multas.findByPrestamoId(p.getId()).orElseGet(Multa::new);
+            if (m.getEstado() != Multa.Estado.PAGADA) {
+                m.setPrestamo(p);
+                m.setDiasRetraso(retraso);
+                m.setMonto(monto);
+                m.setEstado(Multa.Estado.PENDIENTE);
+                multas.save(m);
+            }
+        }
+
+        // 3. Bloqueo a los 3 días de retraso; el segundo bloqueo es permanente
+        if (retraso >= DIAS_BLOQUEO && lector.getEstado() == Usuario.Estado.ACTIVO) {
+            lector.setEstado(lector.getVecesBloqueado() >= 1 ? Usuario.Estado.BLOQUEADO_PERMANENTE
+                                                             : Usuario.Estado.BLOQUEADO);
+            lector.setVecesBloqueado(lector.getVecesBloqueado() + 1);
+        }
+
+        // 4. La copia vuelve al inventario (o queda fuera, si llegó dañada)
+        ejemplar.setEstado(danado ? Ejemplar.Estado.DANADO : Ejemplar.Estado.DISPONIBLE);
+        ejemplares.flush();                                    // que la fila de espera ya cuente esta copia
+
+        // 5. ¿Qué hace ahora la recepcionista con el libro?
         String destino;
         if (danado) {
             destino = "Quedó marcado como dañado y no vuelve al inventario. Llévalo a revisión.";
-        } else if (v.reservaLector() != null) {
-            destino = "Apártalo para «" + v.reservaLector() + "» (puesto #1 de la cola): tiene 24 horas para recogerlo. Avísale.";
         } else {
-            destino = "Guárdalo en «" + v.ubicacionSugerida() + "».";
+            List<Reserva> cola = reservas.findByLibroIdAndEstadoOrderByPosicionAsc(libro.getId(), Reserva.Estado.EN_COLA);
+            String primero = cola.isEmpty() ? null : VentanillaApoyo.nombre(cola.get(0).getUsuario());
+            boolean apartado = fila.avanzar(libro.getId()) > 0;          // el primero pasa a DISPONIBLE con sus 24 h
+            destino = apartado
+                    ? "Apártalo para «" + primero + "» (puesto #1 de la cola): tiene 24 horas para recogerlo. Avísale."
+                    : "Guárdalo en «" + VentanillaApoyo.ubicacion(ejemplar) + "».";
         }
-        return Optional.of(new DevolucionRegistradaDto(v.ejemplar().titulo(), v.lector().nombreCompleto(),
-                v.ejemplar().codigoBarras(), v.diasRetraso(), v.multa(), v.bloqueoTexto(), destino, danado));
+
+        return Optional.of(new DevolucionRegistradaDto(libro.getTitulo(), VentanillaApoyo.nombre(lector),
+                ejemplar.getCodigoBarras(), retraso, monto, bloqueo, destino, danado));
     }
 
     // ------------------------------------------------- reglas
-    /** Bloqueo a los 3 días de retraso; el segundo bloqueo es permanente. */
-    private static String bloqueoTexto(LectorMock lector, int retraso) {
+    private static BigDecimal multa(int diasRetraso) {
+        return VentanillaApoyo.MULTA_POR_DIA.multiply(BigDecimal.valueOf(diasRetraso));
+    }
+
+    /** Bloqueo a los 3 días de retraso; el segundo bloqueo es permanente. Null si no llega a 3 días. */
+    private static String bloqueoTexto(Usuario lector, int retraso) {
         if (retraso < DIAS_BLOQUEO) {
             return null;
         }
-        if (!"ACTIVO".equals(lector.estado())) {
+        if (lector.getEstado() != Usuario.Estado.ACTIVO) {
             return "La cuenta ya está bloqueada. Se desbloquea al pagar la multa en el módulo Multas.";
         }
-        return lector.vecesBloqueado() >= 1
+        return lector.getVecesBloqueado() >= 1
                 ? "Con " + retraso + " días de retraso la cuenta pasa a bloqueo PERMANENTE (es su segundo bloqueo)."
                 : "Con " + retraso + " días de retraso la cuenta se bloquea (primer bloqueo). Se desbloquea al pagar la multa en el módulo Multas.";
     }
 
     // ------------------------------------------------- búsqueda
-    /** Acepta el código de barras de la copia o el ISBN (solo si hay una única copia prestada de ese título). */
-    private PrestamoMock buscar(String texto, List<ControlDto> controles) {
-        String t = normalizar(texto);
-        List<PrestamoMock> abiertos = PRESTAMOS.stream().filter(p -> !devueltos.contains(normalizar(p.codigo()))).toList();
+    /**
+     * Busca el préstamo abierto. Acepta el código de barras de la copia o el ISBN
+     * (el ISBN solo sirve si hay una única copia prestada de ese título).
+     * Si no lo encuentra, deja en "controles" el motivo.
+     */
+    private Prestamo buscar(String texto, List<ControlDto> controles) {
+        String escrito = VentanillaApoyo.limpio(texto);
+        if (escrito.isEmpty()) {
+            controles.add(ControlDto.error("Escanea o escribe el código de barras del ejemplar."));
+            return null;
+        }
 
-        for (PrestamoMock p : abiertos) {
-            if (normalizar(p.codigo()).equals(t)) return p;
+        Optional<Ejemplar> porCodigo = ejemplares.findByCodigoBarras(escrito.toUpperCase(ES));
+        if (porCodigo.isPresent()) {
+            Optional<Prestamo> abierto = prestamos.findByEjemplarIdAndEstadoIn(porCodigo.get().getId(),
+                    VentanillaApoyo.PRESTAMO_ABIERTO);
+            if (abierto.isEmpty()) {
+                controles.add(ControlDto.error("El ejemplar «" + escrito + "» no tiene un préstamo abierto: ya fue devuelto o nunca se prestó."));
+            }
+            return abierto.orElse(null);
         }
-        if (PRESTAMOS.stream().anyMatch(p -> normalizar(p.codigo()).equals(t))) {
-            controles.add(ControlDto.error("El ejemplar «" + limpio(texto) + "» ya fue devuelto: no tiene un préstamo abierto."));
-            return null;
+
+        String isbn = VentanillaApoyo.soloIsbn(escrito);
+        Libro libro = isbn.length() < 10 ? null : libros.buscarPorIsbnSinGuiones(isbn).orElse(null);
+        if (libro != null) {
+            List<Prestamo> abiertos = prestamos.findByEjemplarLibroIdAndEstadoIn(libro.getId(),
+                    VentanillaApoyo.PRESTAMO_ABIERTO);
+            if (abiertos.size() == 1) {
+                return abiertos.get(0);
+            }
+            if (abiertos.size() > 1) {
+                controles.add(ControlDto.error("Hay " + abiertos.size() + " copias prestadas de «" + libro.getTitulo()
+                        + "». Escanea el código de barras de la copia que devuelve el lector."));
+                return null;
+            }
         }
-        List<PrestamoMock> porIsbn = abiertos.stream().filter(p -> p.libro().isbn().equals(t)).toList();
-        if (porIsbn.size() == 1) return porIsbn.get(0);
-        if (porIsbn.size() > 1) {
-            controles.add(ControlDto.error("Hay " + porIsbn.size() + " copias prestadas de «" + porIsbn.get(0).libro().titulo()
-                    + "». Escanea el código de barras de la copia que devuelve el lector."));
-            return null;
-        }
-        controles.add(ControlDto.error("No encontramos un préstamo abierto para «" + limpio(texto)
+        controles.add(ControlDto.error("No encontramos un préstamo abierto para «" + escrito
                 + "». Revisa el código de barras o confirma que el libro figure como prestado."));
         return null;
-    }
-
-    // ------------------------------------------------- utilidades
-    private static String normalizar(String texto) {
-        return texto == null ? "" : texto.trim().toUpperCase(ES).replace("-", "").replace(" ", "");
-    }
-
-    private static String limpio(String texto) {
-        return texto == null ? "" : texto.trim();
-    }
-
-    private static String formato(LocalDate fecha) {
-        return fecha.format(DateTimeFormatter.ofPattern("d MMM yyyy", ES)).replace(".", "");
     }
 }

@@ -1,5 +1,7 @@
 package com.biblioteca.web.repository;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -17,4 +19,23 @@ public interface MultaRepository extends JpaRepository<Multa, Long> {
     @EntityGraph(attributePaths = { "prestamo", "prestamo.ejemplar", "prestamo.ejemplar.libro",
             "prestamo.ejemplar.libro.autores" })
     List<Multa> findConLibroByPrestamoUsuarioId(Long usuarioId);
+
+    // ---- Paso 5 (Recepcionista) ----
+
+    Optional<Multa> findByPrestamoId(Long prestamoId);
+
+    List<Multa> findByEstado(Multa.Estado estado);
+
+    @EntityGraph(attributePaths = { "cobradoPor", "prestamo", "prestamo.usuario" })
+    List<Multa> findTop5ByEstadoOrderByCobradoEnDesc(Multa.Estado estado);
+
+    // ---- Paso 6 (Multas en ventanilla) ----
+
+    /** Todas las multas en un estado, con el préstamo y el lector ya cargados (lista de deudores). */
+    @EntityGraph(attributePaths = { "prestamo", "prestamo.usuario" })
+    List<Multa> findConLectorByEstado(Multa.Estado estado);
+
+    /** Lo que cobró una recepcionista en un rango de tiempo ("Recaudado hoy"). */
+    List<Multa> findByEstadoAndCobradoPorIdAndCobradoEnBetween(Multa.Estado estado, Long cobradoPorId,
+                                                                LocalDateTime desde, LocalDateTime hasta);
 }

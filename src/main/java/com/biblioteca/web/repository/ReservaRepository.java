@@ -1,5 +1,6 @@
 package com.biblioteca.web.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -33,4 +34,26 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     /** Cuántas reservas hay en un estado, por libro. Cada fila: [libro_id, cantidad]. */
     @Query("select r.libro.id, count(r) from Reserva r where r.estado = :estado group by r.libro.id")
     List<Object[]> contarPorLibro(@Param("estado") Reserva.Estado estado);
+
+    // ---- Paso 5 (Recepcionista) ----
+
+    /** La reserva en curso de ese lector para ese título (el índice único garantiza que hay una como máximo). */
+    Optional<Reserva> findByUsuarioIdAndLibroIdAndEstadoIn(Long usuarioId, Long libroId,
+                                                           Collection<Reserva.Estado> estados);
+
+    long countByEstado(Reserva.Estado estado);
+
+    long countByEstadoAndFechaVenceBetween(Reserva.Estado estado, LocalDateTime desde, LocalDateTime hasta);
+
+    // ---- Paso 6 (Reservas en ventanilla y tareas programadas) ----
+
+    /** Todas las reservas en un estado, con el lector, el libro y sus autores ya cargados. */
+    @EntityGraph(attributePaths = { "usuario", "libro", "libro.autores" })
+    List<Reserva> findConTodoByEstado(Reserva.Estado estado);
+
+    /** Reservas listas para recoger cuyo plazo de 24 h ya pasó. */
+    List<Reserva> findByEstadoAndFechaVenceBefore(Reserva.Estado estado, LocalDateTime momento);
+
+    /** Pregunta a la base (no a la memoria) si la reserva sigue en alguno de esos estados. */
+    boolean existsByIdAndEstadoIn(Long id, Collection<Reserva.Estado> estados);
 }

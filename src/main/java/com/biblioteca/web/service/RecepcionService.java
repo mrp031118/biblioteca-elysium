@@ -1,88 +1,253 @@
 package com.biblioteca.web.service;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.biblioteca.web.dto.AvisoVentanillaDto;
 import com.biblioteca.web.dto.MovimientoDto;
 import com.biblioteca.web.dto.RecepcionistaDto;
 import com.biblioteca.web.dto.ResumenVentanillaDto;
+import com.biblioteca.web.entity.AsignacionTurno;
+import com.biblioteca.web.entity.Ejemplar;
+import com.biblioteca.web.entity.Multa;
+import com.biblioteca.web.entity.Prestamo;
+import com.biblioteca.web.entity.Reserva;
+import com.biblioteca.web.entity.Rol;
+import com.biblioteca.web.entity.Turno;
+import com.biblioteca.web.entity.Usuario;
+import com.biblioteca.web.repository.AsignacionTurnoRepository;
+import com.biblioteca.web.repository.EjemplarRepository;
+import com.biblioteca.web.repository.MultaRepository;
+import com.biblioteca.web.repository.PrestamoRepository;
+import com.biblioteca.web.repository.ReservaRepository;
+import com.biblioteca.web.repository.UsuarioRepository;
+import com.biblioteca.web.security.UsuarioActual;
 
 /**
- * Datos de la recepcionista.
- * POR AHORA SON DATOS DE PRUEBA: más adelante cada método se reemplaza por
- * consultas a la base de datos (prestamo, reserva, multa, ejemplar,
- * asignacion_turno).
+ * Panel de la recepcionista, con datos reales: quién es y su turno de hoy,
+ * los números del día, la actividad reciente de ventanilla y los avisos.
  */
 @Service
+@Transactional(readOnly = true)
 public class RecepcionService {
 
     private static final Locale ES = Locale.forLanguageTag("es-PE");
+    private static final int DIAS_BLOQUEO = 3;                 // regla: bloqueo a los 3 días de retraso
+    private static final int MAX_MOVIMIENTOS = 6;
+    private static final List<Prestamo.Estado> ABIERTO = VentanillaApoyo.PRESTAMO_ABIERTO;
+
+    private final UsuarioActual usuarioActual;
+    private final UsuarioRepository usuarios;
+    private final AsignacionTurnoRepository asignaciones;
+    private final PrestamoRepository prestamos;
+    private final ReservaRepository reservas;
+    private final MultaRepository multas;
+    private final EjemplarRepository ejemplares;
+
+    public RecepcionService(UsuarioActual usuarioActual, UsuarioRepository usuarios,
+                            AsignacionTurnoRepository asignaciones, PrestamoRepository prestamos,
+                            ReservaRepository reservas, MultaRepository multas, EjemplarRepository ejemplares) {
+        this.usuarioActual = usuarioActual;
+        this.usuarios = usuarios;
+        this.asignaciones = asignaciones;
+        this.prestamos = prestamos;
+        this.reservas = reservas;
+        this.multas = multas;
+        this.ejemplares = ejemplares;
+    }
 
     // ------------------------------------------------------- recepcionista
+    /** La recepcionista de la sesión y su turno de hoy (asignacion_turno + turno). */
     public RecepcionistaDto obtenerRecepcionista() {
-        // Turno de hoy: saldrá de asignacion_turno + turno
-        LocalTime inicio = LocalTime.of(8, 0);
-        LocalTime fin = LocalTime.of(14, 0);
+        Usuario u = usuarios.findById(usuarioActual.id())
+                .orElseThrow(() -> new IllegalStateException("El usuario de la sesión ya no existe"));
+
+        Turno turno = turnoDeHoy(u.getId());
         LocalTime ahora = LocalTime.now();
-        boolean enTurno = !ahora.isBefore(inicio) && ahora.isBefore(fin);
+        boolean enTurno = turno != null && !ahora.isBefore(turno.getHoraInicio()) && ahora.isBefore(turno.getHoraFin());
 
         return new RecepcionistaDto(
-                "Ana Castillo",
-                "Ana",
-                "AC",
-                List.of("Recepcionista"), // roles del usuario (usuario_rol)
-                "Mañana",
-                fin.format(DateTimeFormatter.ofPattern("HH:mm")),
+                VentanillaApoyo.nombre(u),
+                u.getNombres().trim().split("\\s+")[0],
+                VentanillaApoyo.iniciales(u),
+                rolesTexto(u),
+                turno == null ? "" : nombreTurno(turno.getNombre()),
+                turno == null ? "" : turno.getHoraFin().format(DateTimeFormatter.ofPattern("HH:mm")),
                 enTurno);
     }
 
+    /**
+     * El turno que le toca hoy: de sus asignaciones vigentes para este día de la semana,
+     * primero el que está en curso ahora; si ninguno lo está, el primero del día. Null si hoy no trabaja.
+     */
+    private Turno turnoDeHoy(Long usuarioId) {
+        LocalDate hoy = LocalDate.now();
+        LocalTime ahora = LocalTime.now();
+        AsignacionTurno.Dia dia = AsignacionTurno.Dia.values()[hoy.getDayOfWeek().getValue() - 1];   // LUNES = 1
+
+        List<Turno> deHoy = asignaciones.findConTurnoByUsuarioIdAndDiaSemana(usuarioId, dia).stream()
+                .filter(a -> !a.getFechaInicio().isAfter(hoy))
+                .filter(a -> a.getFechaFin() == null || !a.getFechaFin().isBefore(hoy))
+                .map(AsignacionTurno::getTurno)
+                .sorted(Comparator.comparing(Turno::getHoraInicio))
+                .toList();
+        return deHoy.stream()
+                .filter(t -> !ahora.isBefore(t.getHoraInicio()) && ahora.isBefore(t.getHoraFin()))
+                .findFirst()
+                .orElse(deHoy.isEmpty() ? null : deHoy.get(0));
+    }
+
+    /** En la base el turno se llama MANANA o TARDE; en pantalla, "Mañana" o "Tarde". */
+    private static String nombreTurno(String nombre) {
+        if ("MANANA".equalsIgnoreCase(nombre)) {
+            return "Mañana";
+        }
+        return nombre.substring(0, 1).toUpperCase(ES) + nombre.substring(1).toLowerCase(ES);
+    }
+
+    private static List<String> rolesTexto(Usuario u) {
+        Set<Rol.Nombre> suyos = u.getRoles().stream().map(Rol::getNombre).collect(Collectors.toSet());
+        List<String> lista = new ArrayList<>();
+        if (suyos.contains(Rol.Nombre.RECEPCIONISTA)) {
+            lista.add("Recepcionista");
+        }
+        if (suyos.contains(Rol.Nombre.LECTOR)) {
+            lista.add("Lector");
+        }
+        if (suyos.contains(Rol.Nombre.ADMIN)) {
+            lista.add("Admin");
+        }
+        return lista;
+    }
+
     // --------------------------------------------------------------- resumen
+    /** Los números del panel. Todos se cuentan en la base en el momento. */
     public ResumenVentanillaDto resumen() {
+        LocalDate hoy = LocalDate.now();
+        List<Multa> pendientes = multas.findByEstado(Multa.Estado.PENDIENTE);
+
         return new ResumenVentanillaDto(
-                24, // prestamo con fecha_prestamo = hoy
-                18, // prestamo con fecha_prestamo = ayer
-                18, // prestamo con fecha_devolucion = hoy
-                8, // prestamos ACTIVOS con fecha_limite = hoy
-                7, // reserva en estado DISPONIBLE
-                3, // ... cuya fecha_vence es hoy
-                5, // multa PENDIENTE
-                new BigDecimal("48.00"), // suma de esas multas
-                8452, // ejemplar DISPONIBLE
-                9120); // total de ejemplares
+                (int) prestamos.countByFechaPrestamo(hoy),
+                (int) prestamos.countByFechaPrestamo(hoy.minusDays(1)),
+                (int) prestamos.countByEstadoAndFechaDevolucion(Prestamo.Estado.DEVUELTO, hoy),
+                (int) prestamos.countByEstadoInAndFechaLimite(ABIERTO, hoy),
+                (int) reservas.countByEstado(Reserva.Estado.DISPONIBLE),
+                (int) reservas.countByEstadoAndFechaVenceBetween(Reserva.Estado.DISPONIBLE,
+                        hoy.atStartOfDay(), hoy.atTime(LocalTime.MAX)),
+                pendientes.size(),
+                pendientes.stream().map(Multa::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2),
+                (int) ejemplares.countByEstado(Ejemplar.Estado.DISPONIBLE),
+                (int) ejemplares.count());
     }
 
     // ------------------------------------------------- actividad y avisos
-    public List<MovimientoDto> movimientos() {
-        String yo = "Ana Castillo";
-        return List.of(
-                new MovimientoDto("PRESTAMO", "Préstamo registrado", "Cien años de soledad · María González",
-                        "Hace 12 min", yo),
-                new MovimientoDto("DEVOLUCION", "Devolución completada", "Rayuela · Carlos Méndez", "Hace 34 min", yo),
-                new MovimientoDto("EJEMPLAR", "Ejemplar añadido", "Historia de América Latina", "Hace 1 h", yo),
-                new MovimientoDto("MULTA", "Multa cobrada", "S/ 8.00 · Pedro Salas", "Hace 2 h", yo));
+    /** Una operación con su hora exacta, para poder mezclarlas y ordenarlas. */
+    private record Hecho(LocalDateTime cuando, String tipo, String titulo, String detalle, Usuario por) {
     }
 
+    /** Lo último que pasó en ventanilla (préstamos, devoluciones, cobros y copias nuevas), lo más reciente primero. */
+    public List<MovimientoDto> movimientos() {
+        List<Hecho> hechos = new ArrayList<>();
+
+        for (Prestamo p : prestamos.findTop5ByOrderByCreadoEnDesc()) {
+            hechos.add(new Hecho(p.getCreadoEn(), "PRESTAMO", "Préstamo registrado",
+                    p.getEjemplar().getLibro().getTitulo() + " · " + VentanillaApoyo.nombre(p.getUsuario()),
+                    p.getEntregadoPor()));
+        }
+        for (Prestamo p : prestamos.findTop5ByEstadoOrderByDevueltoEnDesc(Prestamo.Estado.DEVUELTO)) {
+            hechos.add(new Hecho(p.getDevueltoEn(), "DEVOLUCION", "Devolución completada",
+                    p.getEjemplar().getLibro().getTitulo() + " · " + VentanillaApoyo.nombre(p.getUsuario()),
+                    p.getRecibidoPor()));
+        }
+        for (Multa m : multas.findTop5ByEstadoOrderByCobradoEnDesc(Multa.Estado.PAGADA)) {
+            hechos.add(new Hecho(m.getCobradoEn(), "MULTA", "Multa cobrada",
+                    "S/ " + m.getMonto().setScale(2).toPlainString() + " · " + VentanillaApoyo.nombre(m.getPrestamo().getUsuario()),
+                    m.getCobradoPor()));
+        }
+        for (Ejemplar e : ejemplares.findTop5ByOrderByFechaIngresoDesc()) {
+            hechos.add(new Hecho(e.getFechaIngreso(), "EJEMPLAR", "Ejemplar añadido",
+                    e.getLibro().getTitulo() + " · " + e.getCodigoBarras(), e.getRegistradoPor()));
+        }
+
+        return hechos.stream()
+                .filter(h -> h.cuando() != null)
+                .sorted(Comparator.comparing(Hecho::cuando).reversed())
+                .limit(MAX_MOVIMIENTOS)
+                .map(h -> new MovimientoDto(h.tipo(), h.titulo(), h.detalle(), hace(h.cuando()),
+                        h.por() == null ? "" : VentanillaApoyo.nombre(h.por())))
+                .toList();
+    }
+
+    /** "Hace 12 min", "Hace 3 h", "Ayer", "Hace 5 días". */
+    private static String hace(LocalDateTime cuando) {
+        long minutos = Math.max(0, Duration.between(cuando, LocalDateTime.now()).toMinutes());
+        if (minutos < 1) {
+            return "Hace un momento";
+        }
+        if (minutos < 60) {
+            return "Hace " + minutos + " min";
+        }
+        if (minutos < 24 * 60) {
+            return "Hace " + (minutos / 60) + " h";
+        }
+        long dias = minutos / (24 * 60);
+        return dias == 1 ? "Ayer" : "Hace " + dias + " días";
+    }
+
+    /** Avisos de la campana y del panel. Solo aparece el aviso si hay algo que atender. */
     public List<AvisoVentanillaDto> avisos() {
-        return List.of(
-                new AvisoVentanillaDto("RESERVA", "Reserva pendiente de recojo",
-                        "«La ciudad y los perros» ya está disponible para el siguiente lector en cola.",
-                        "Gestionar reserva", "/recepcion/reservas"),
-                new AvisoVentanillaDto("BLOQUEO", "2 lectores llegan hoy a 3 días de retraso",
-                        "Sus cuentas se bloquearán si no devuelven sus libros.",
-                        "Ver préstamos vencidos", "/recepcion/prestamos"),
-                new AvisoVentanillaDto("MULTAS", "5 multas por cobrar",
-                        "Suman S/ 48.00 entre todos los lectores.",
-                        "Cobrar multas", "/recepcion/multas"),
-                new AvisoVentanillaDto("DEVOLUCIONES", "3 devoluciones próximas",
-                        "Préstamos con fecha de devolución en las próximas 48 horas.",
-                        null, null));
+        LocalDate hoy = LocalDate.now();
+        List<AvisoVentanillaDto> avisos = new ArrayList<>();
+
+        long porRecoger = reservas.countByEstado(Reserva.Estado.DISPONIBLE);
+        if (porRecoger > 0) {
+            avisos.add(new AvisoVentanillaDto("RESERVA",
+                    porRecoger == 1 ? "1 reserva pendiente de recojo" : porRecoger + " reservas pendientes de recojo",
+                    "Hay libros apartados: cada lector tiene 24 horas para recoger el suyo.",
+                    "Gestionar reservas", "/recepcion/reservas"));
+        }
+
+        long vencidos = prestamos.countByEstadoInAndFechaLimiteBefore(ABIERTO, hoy);
+        if (vencidos > 0) {
+            // fecha límite hasta hace 3 días = ya cumplieron 3 días de retraso o más
+            long paraBloqueo = prestamos.countByEstadoInAndFechaLimiteBefore(ABIERTO, hoy.minusDays(DIAS_BLOQUEO - 1));
+            avisos.add(new AvisoVentanillaDto("BLOQUEO",
+                    vencidos == 1 ? "1 préstamo vencido sin devolver" : vencidos + " préstamos vencidos sin devolver",
+                    paraBloqueo > 0
+                            ? paraBloqueo + " ya " + (paraBloqueo == 1 ? "tiene" : "tienen") + " 3 días de retraso o más: al devolverse, la cuenta del lector queda bloqueada."
+                            : "Ninguno llega todavía a los 3 días de retraso que bloquean la cuenta.",
+                    "Registrar devolución", "/recepcion/devoluciones"));
+        }
+
+        List<Multa> pendientes = multas.findByEstado(Multa.Estado.PENDIENTE);
+        if (!pendientes.isEmpty()) {
+            BigDecimal suma = pendientes.stream().map(Multa::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+            avisos.add(new AvisoVentanillaDto("MULTAS",
+                    pendientes.size() == 1 ? "1 multa por cobrar" : pendientes.size() + " multas por cobrar",
+                    "Suman S/ " + suma.setScale(2).toPlainString() + " entre todos los lectores.",
+                    "Cobrar multas", "/recepcion/multas"));
+        }
+
+        long proximas = prestamos.countByEstadoInAndFechaLimiteBetween(ABIERTO, hoy, hoy.plusDays(2));
+        if (proximas > 0) {
+            avisos.add(new AvisoVentanillaDto("DEVOLUCIONES",
+                    proximas == 1 ? "1 devolución próxima" : proximas + " devoluciones próximas",
+                    "Préstamos con fecha de devolución en las próximas 48 horas.", null, null));
+        }
+        return avisos;
     }
 
     // --------------------------------------------------------------- textos
