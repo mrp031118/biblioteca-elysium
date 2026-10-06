@@ -5,6 +5,7 @@
 <link rel="stylesheet" th:href="@{/css/lector.css}">
 <link rel="stylesheet" th:href="@{/css/recepcion.css}">
 <link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/multas.css}">
 
 <div class="lector-app">
 
@@ -36,7 +37,7 @@
                 <div>
                     <p class="sobretitulo">Ventanilla · Multas</p>
                     <h1 class="ltitulo">Multas</h1>
-                    <p class="lsub">Consulta la deuda de un lector, cobra la multa y su cuenta se desbloquea al instante.</p>
+                    <p class="lsub">Busca a un lector para ver su estado de cuenta, o revisa las multas por sección.</p>
                 </div>
             </section>
 
@@ -51,9 +52,9 @@
 
                 <article class="lstat">
                     <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-receipt"></i></span>
-                    <span class="lstat__etiqueta">Pendientes de cobro</span>
+                    <span class="lstat__etiqueta">Por cobrar hoy</span>
                     <strong th:text="'S/ ' + ${#numbers.formatDecimal(resumen.montoPendiente, 1, 2)}">S/ 92.00</strong>
-                    <small th:text="${resumen.pendientes} + (${resumen.pendientes == 1} ? ' multa por cobrar' : ' multas por cobrar')">5 multas por cobrar</small>
+                    <small th:text="${resumen.pendientes} + (${resumen.pendientes == 1} ? ' multa' : ' multas') + ' · además S/ ' + ${#numbers.formatDecimal(resumen.montoEnCurso, 1, 2)} + ' en curso'">5 multas · además S/ 8.00 en curso</small>
                 </article>
 
                 <article class="lstat">
@@ -83,151 +84,316 @@
                 <p>No se encontró ningún lector con <strong th:text="${q}">72589631</strong>. Revisa el DNI o el N° de lector.</p>
             </div>
 
-            <!-- ===================== Ficha del lector ===================== -->
-            <article class="lcard lcard--sep" th:if="${detalle != null}">
-                <header class="lcard__cab lcard__cab--lista">
-                    <div>
-                        <p class="sobretitulo">Lector encontrado</p>
-                        <h2 class="lcard__titulo lcard__titulo--grande">Estado de cuenta</h2>
-                    </div>
-                    <span class="mbadge mbadge--bloqueado" th:if="${detalle.bloqueado}">
-                        <i class="bi bi-lock-fill"></i>
-                        <span th:text="${detalle.bloqueadoPorMulta} ? 'Bloqueado por multa' : 'Bloqueado (administrativo)'">Bloqueado por multa</span>
-                    </span>
-                    <span class="mbadge mbadge--aldia" th:unless="${detalle.bloqueado}">
-                        <i class="bi bi-check-circle-fill"></i> <span th:text="${detalle.tieneDeuda()} ? 'Activo · con deuda' : 'Activo · al día'">Activo</span>
-                    </span>
-                </header>
+            <!-- Lector buscado: por si se cerró la ventana y se quiere volver a abrir -->
+            <div class="lalerta lalerta--info" th:if="${detalle != null}">
+                <i class="bi bi-person-check"></i>
+                <p>Lector: <strong th:text="${detalle.nombre}">María González</strong>
+                    (<span th:text="${detalle.numeroLector}">BN-2026-00010</span>).
+                    <a href="#modalCuenta" data-bs-toggle="modal" data-bs-target="#modalCuenta"><strong>Ver estado de cuenta</strong></a></p>
+            </div>
 
-                <div class="mlector">
-                    <span class="vficha__avatar" th:text="${detalle.iniciales()}">LR</span>
-                    <div class="mlector__datos">
-                        <h3 th:text="${detalle.nombre}">Lucía Ramos</h3>
-                        <p th:text="${detalle.numeroLector} + ' · DNI ' + ${detalle.dni}">BN-2024-03310 · DNI 72589631</p>
-                    </div>
+            <!-- ===================== Secciones ===================== -->
+            <nav class="msecciones" role="tablist" aria-label="Secciones de multas">
+                <button type="button" class="active" id="tabCobrar" role="tab" aria-selected="true"
+                        data-bs-toggle="tab" data-bs-target="#secCobrar" aria-controls="secCobrar">
+                    <i class="bi bi-cash-coin"></i> Por cobrar hoy
+                    <span class="msecciones__n" th:text="${#lists.size(deudores)}">1</span></button>
+                <button type="button" id="tabCurso" role="tab" aria-selected="false"
+                        data-bs-toggle="tab" data-bs-target="#secCurso" aria-controls="secCurso">
+                    <i class="bi bi-hourglass-split"></i> En curso
+                    <span class="msecciones__n" th:text="${#lists.size(enCurso)}">1</span></button>
+                <button type="button" id="tabCobradas" role="tab" aria-selected="false"
+                        data-bs-toggle="tab" data-bs-target="#secCobradas" aria-controls="secCobradas">
+                    <i class="bi bi-check2-circle"></i> Cobradas</button>
+            </nav>
+
+            <div class="tab-content mpaneles">
+
+                <!-- ---------- 1. Por cobrar hoy: multas de libros YA devueltos ---------- -->
+                <div class="tab-pane fade show active" id="secCobrar" role="tabpanel" aria-labelledby="tabCobrar" tabindex="0">
+                    <article class="lcard">
+                        <header class="lcard__cab lcard__cab--lista">
+                            <div>
+                                <p class="sobretitulo">Por cobrar hoy</p>
+                                <h2 class="lcard__titulo lcard__titulo--grande">Lectores con multas para pagar</h2>
+                            </div>
+                            <span class="lcontador" th:text="${#lists.size(deudores)} + (${#lists.size(deudores)} == 1 ? ' lector' : ' lectores')">3 lectores</span>
+                        </header>
+
+                        <div class="mscroll" th:if="${!deudores.isEmpty()}">
+                            <table class="mtabla">
+                                <thead>
+                                <tr><th>Lector</th><th>Cuenta</th><th class="mnum">Multas</th><th class="mnum">Máx. atraso</th><th class="mnum">A cobrar</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="d : ${deudores}">
+                                    <td><strong th:text="${d.lector}">Andrea Torres</strong>
+                                        <small th:text="${d.numeroLector} + ' · DNI ' + ${d.dni}">BN-2024-01177 · DNI 73456789</small></td>
+                                    <td>
+                                        <span class="mbadge mbadge--bloqueado" th:if="${d.bloqueado}"><i class="bi bi-lock-fill"></i> Bloqueado</span>
+                                        <span class="mbadge mbadge--aviso" th:unless="${d.bloqueado}">Con deuda</span>
+                                    </td>
+                                    <td class="mnum" th:text="${d.cantidad}">1</td>
+                                    <td class="mnum"><span class="mdias" th:text="${d.maxDias} + (${d.maxDias == 1} ? ' día' : ' días')">4 días</span></td>
+                                    <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(d.total, 1, 2)}">S/ 16.00</strong></td>
+                                    <td class="mnum">
+                                        <a class="boton boton--secundario rboton" th:href="@{/recepcion/multas(q=${d.dni})}">
+                                            Ver y cobrar <i class="bi bi-arrow-right"></i></a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="lvacio" th:if="${deudores.isEmpty()}">
+                            <i class="bi bi-check-circle"></i>
+                            <p>No hay multas para cobrar hoy.</p>
+                        </div>
+                    </article>
                 </div>
 
-                <!-- Deuda total -->
-                <div class="mdeuda" th:classappend="${!detalle.tieneDeuda()} ? 'mdeuda--cero'">
-                    <div>
-                        <small>Total adeudado</small>
-                        <strong th:text="'S/ ' + ${#numbers.formatDecimal(detalle.totalDeuda, 1, 2)}">S/ 16.00</strong>
-                    </div>
-                    <button type="button" class="boton boton--primario" th:if="${detalle.tieneDeuda()}"
-                            data-bs-toggle="modal" data-bs-target="#modalCobro">
-                        <span th:text="${detalle.bloqueadoPorMulta} ? 'Cobrar y Desbloquear' : 'Cobrar'">Cobrar y Desbloquear</span>
-                        <i class="bi bi-unlock"></i></button>
-                    <span class="mbadge mbadge--aldia" th:unless="${detalle.tieneDeuda()}"><i class="bi bi-check2"></i> Sin multas pendientes</span>
+                <!-- ---------- 2. En curso: libros vencidos que todavía NO se devuelven ---------- -->
+                <div class="tab-pane fade" id="secCurso" role="tabpanel" aria-labelledby="tabCurso" tabindex="0">
+                    <article class="lcard">
+                        <header class="lcard__cab lcard__cab--lista">
+                            <div>
+                                <p class="sobretitulo">En curso · aún no se cobra</p>
+                                <h2 class="lcard__titulo lcard__titulo--grande">Lectores con libros vencidos sin devolver</h2>
+                            </div>
+                            <span class="lcontador" th:text="${#lists.size(enCurso)} + (${#lists.size(enCurso)} == 1 ? ' lector' : ' lectores')">2 lectores</span>
+                        </header>
+
+                        <div class="mscroll" th:if="${!enCurso.isEmpty()}">
+                            <table class="mtabla">
+                                <thead>
+                                <tr><th>Lector</th><th>Cuenta</th><th class="mnum">Libros vencidos</th><th class="mnum">Máx. atraso</th><th class="mnum">Multa hasta hoy</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="d : ${enCurso}">
+                                    <td><strong th:text="${d.lector}">María González</strong>
+                                        <small th:text="${d.numeroLector} + ' · DNI ' + ${d.dni}">BN-2026-00010 · DNI 70123456</small></td>
+                                    <td>
+                                        <span class="mbadge mbadge--bloqueado" th:if="${d.bloqueado}"><i class="bi bi-lock-fill"></i> Bloqueado</span>
+                                        <span class="mbadge mbadge--aviso" th:unless="${d.bloqueado}">Con retraso</span>
+                                    </td>
+                                    <td class="mnum" th:text="${d.cantidad}">1</td>
+                                    <td class="mnum"><span class="mdias" th:text="${d.maxDias} + (${d.maxDias == 1} ? ' día' : ' días')">2 días</span></td>
+                                    <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(d.total, 1, 2)}">S/ 8.00</strong></td>
+                                    <td class="mnum">
+                                        <a class="boton boton--secundario rboton" th:href="@{/recepcion/multas(q=${d.dni})}">
+                                            Ver detalle <i class="bi bi-arrow-right"></i></a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="lvacio" th:if="${enCurso.isEmpty()}">
+                            <i class="bi bi-check-circle"></i>
+                            <p>Ningún lector tiene libros vencidos sin devolver.</p>
+                        </div>
+
+                        <p class="mbloque__nota"><i class="bi bi-info-circle"></i> Estas multas suben S/ 4 cada día. Se cierran y pasan a
+                            «Por cobrar hoy» cuando el lector devuelve el libro en <a th:href="@{/recepcion/devoluciones}">Devoluciones</a>.</p>
+                    </article>
                 </div>
 
-                <div class="lalerta lalerta--aviso lalerta--sep" th:if="${detalle.bloqueado and !detalle.bloqueadoPorMulta}">
-                    <i class="bi bi-shield-lock"></i>
-                    <p>Esta cuenta tiene un bloqueo <strong>administrativo</strong>. Aunque se cobren las multas, solo el Administrador puede levantarlo.</p>
-                </div>
+                <!-- ---------- 3. Cobradas: lo último que se cobró en ventanilla ---------- -->
+                <div class="tab-pane fade" id="secCobradas" role="tabpanel" aria-labelledby="tabCobradas" tabindex="0">
+                    <article class="lcard">
+                        <header class="lcard__cab lcard__cab--lista">
+                            <div>
+                                <p class="sobretitulo">Últimas 20</p>
+                                <h2 class="lcard__titulo lcard__titulo--grande">Multas ya cobradas</h2>
+                            </div>
+                        </header>
 
-                <!-- Multas pendientes -->
-                <div class="mscroll" th:if="${detalle.tieneDeuda()}">
-                    <table class="mtabla">
-                        <thead>
-                        <tr>
-                            <th>Libro</th><th>Venció</th><th>Devuelto</th>
-                            <th class="mnum">Días de atraso</th><th class="mnum">Monto (S/ 4 por día)</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="m : ${detalle.pendientes}">
-                            <td><strong th:text="${m.titulo}">La ciudad y los perros</strong>
-                                <small th:text="${m.autor} + ' · Ejemplar ' + ${m.codigoEjemplar}">Mario Vargas Llosa · Ejemplar LB-0412</small></td>
-                            <td th:text="${m.vencimientoTexto}">28 sep 2026</td>
-                            <td th:text="${m.devolucionTexto}">2 oct 2026</td>
-                            <td class="mnum"><span class="mdias" th:text="${m.diasRetraso} + (${m.diasRetraso == 1} ? ' día' : ' días')">4 días</span></td>
-                            <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 16.00</strong></td>
-                        </tr>
-                        </tbody>
-                        <tfoot>
-                        <tr><td colspan="5" th:text="'Total: S/ ' + ${#numbers.formatDecimal(detalle.totalDeuda, 1, 2)}">Total: S/ 16.00</td></tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </article>
+                        <div class="mscroll" th:if="${!cobradas.isEmpty()}">
+                            <table class="mtabla">
+                                <thead><tr><th>Lector</th><th>Libro</th><th class="mnum">Días</th><th class="mnum">Monto</th><th>Cobrado por</th><th>Fecha</th></tr></thead>
+                                <tbody>
+                                <tr th:each="c : ${cobradas}">
+                                    <td><strong th:text="${c.lector}">María González</strong>
+                                        <small th:text="${c.numeroLector}">BN-2026-00010</small></td>
+                                    <td th:text="${c.titulo}">Las venas abiertas de América Latina</td>
+                                    <td class="mnum" th:text="${c.diasRetraso}">2</td>
+                                    <td class="mnum" th:text="'S/ ' + ${#numbers.formatDecimal(c.monto, 1, 2)}">S/ 8.00</td>
+                                    <td th:text="${c.cobradoPor}">Ana Castillo</td>
+                                    <td th:text="${c.cobradoEnTexto}">2 ago 2026, 06:58</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-            <!-- Historial reciente -->
-            <article class="lcard lcard--sep" th:if="${detalle != null and !detalle.historial.isEmpty()}">
-                <header class="lcard__cab lcard__cab--lista">
-                    <div>
-                        <p class="sobretitulo">Últimas 10</p>
-                        <h2 class="lcard__titulo lcard__titulo--grande">Multas ya cobradas</h2>
-                    </div>
-                </header>
-                <div class="mscroll">
-                    <table class="mtabla">
-                        <thead><tr><th>Libro</th><th class="mnum">Días</th><th class="mnum">Monto</th><th>Cobrado por</th><th>Fecha</th></tr></thead>
-                        <tbody>
-                        <tr th:each="m : ${detalle.historial}">
-                            <td><strong th:text="${m.titulo}">Rayuela</strong></td>
-                            <td class="mnum" th:text="${m.diasRetraso}">2</td>
-                            <td class="mnum" th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 8.00</td>
-                            <td th:text="${m.cobradoPor}">Recepción</td>
-                            <td th:text="${m.cobradoEnTexto}">1 oct 2026, 10:15</td>
-                        </tr>
-                        </tbody>
-                    </table>
+                        <div class="lvacio" th:if="${cobradas.isEmpty()}">
+                            <i class="bi bi-receipt"></i>
+                            <p>Todavía no se ha cobrado ninguna multa.</p>
+                        </div>
+                    </article>
                 </div>
-            </article>
-
-            <!-- ===================== Lectores con multas pendientes ===================== -->
-            <article class="lcard lcard--sep">
-                <header class="lcard__cab lcard__cab--lista">
-                    <div>
-                        <p class="sobretitulo">Por cobrar</p>
-                        <h2 class="lcard__titulo lcard__titulo--grande">Lectores con multas pendientes</h2>
-                    </div>
-                    <span class="lcontador" th:text="${#lists.size(deudores)} + (${#lists.size(deudores)} == 1 ? ' lector' : ' lectores')">3 lectores</span>
-                </header>
-
-                <div class="mscroll" th:if="${!deudores.isEmpty()}">
-                    <table class="mtabla">
-                        <thead>
-                        <tr><th>Lector</th><th>Cuenta</th><th class="mnum">Multas</th><th class="mnum">Máx. atraso</th><th class="mnum">Deuda</th><th></th></tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="d : ${deudores}">
-                            <td><strong th:text="${d.lector}">Andrea Torres</strong>
-                                <small th:text="${d.numeroLector} + ' · DNI ' + ${d.dni}">BN-2024-01177 · DNI 73456789</small></td>
-                            <td>
-                                <span class="mbadge mbadge--bloqueado" th:if="${d.bloqueado}"><i class="bi bi-lock-fill"></i> Bloqueado</span>
-                                <span class="mbadge mbadge--aviso" th:unless="${d.bloqueado}">Con deuda</span>
-                            </td>
-                            <td class="mnum" th:text="${d.cantidad}">1</td>
-                            <td class="mnum"><span class="mdias" th:text="${d.maxDias} + (${d.maxDias == 1} ? ' día' : ' días')">4 días</span></td>
-                            <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(d.total, 1, 2)}">S/ 16.00</strong></td>
-                            <td class="mnum">
-                                <a class="boton boton--secundario rboton" th:href="@{/recepcion/multas(q=${d.dni})}">
-                                    Ver y cobrar <i class="bi bi-arrow-right"></i></a>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="lvacio" th:if="${deudores.isEmpty()}">
-                    <i class="bi bi-check-circle"></i>
-                    <p>No hay multas pendientes de cobro.</p>
-                </div>
-            </article>
+            </div>
 
             <!-- Reglas -->
             <div class="lalerta lalerta--info lalerta--sep">
                 <i class="bi bi-info-circle"></i>
                 <div>
                     <p><strong>Cómo funcionan las multas</strong></p>
-                    <p class="lalerta__sub">Cada día de retraso en una devolución genera una multa de S/ 4. Con 3 días o más, la cuenta se bloquea sola.
-                        El cobro es siempre por el <em>total</em> adeudado: al registrarlo, la cuenta se desbloquea automáticamente.
-                        Los bloqueos administrativos los levanta el Administrador.</p>
+                    <p class="lalerta__sub">Cada día de retraso cuesta S/ 4. Mientras el lector no devuelve el libro, la multa está <em>en curso</em> y sigue subiendo;
+                        al devolverlo queda <em>por cobrar</em>. Con 3 días o más de retraso la cuenta se bloquea sola, y se desbloquea al devolver el libro y pagar.
+                        El cobro es siempre por el total. El bloqueo permanente solo lo levanta el Administrador.</p>
                 </div>
             </div>
 
         </main>
+    </div>
+</div>
+
+<!-- ===================== Estado de cuenta del lector (se abre sola al buscar o al pulsar "Ver y cobrar") ===================== -->
+<div class="modal fade vmodal mcuenta" id="modalCuenta" tabindex="-1" aria-labelledby="modalCuentaTitulo" aria-hidden="true"
+     th:if="${detalle != null}" th:attr="data-abrir=${cobro == null} ? 'true' : 'false'">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Lector encontrado</p>
+                    <h2 class="lcard__titulo" id="modalCuentaTitulo">Estado de cuenta</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="mlector">
+                    <span class="vficha__avatar" th:text="${detalle.iniciales()}">MG</span>
+                    <div class="mlector__datos">
+                        <h3 th:text="${detalle.nombre}">María González</h3>
+                        <p th:text="${detalle.numeroLector} + ' · DNI ' + ${detalle.dni}">BN-2026-00010 · DNI 70123456</p>
+                    </div>
+                    <span class="mbadge mbadge--bloqueado" th:if="${detalle.bloqueado}">
+                        <i class="bi bi-lock-fill"></i>
+                        <span th:text="${detalle.bloqueadoPorMulta} ? 'Bloqueado por retraso' : 'Bloqueo permanente'">Bloqueado por retraso</span>
+                    </span>
+                    <span class="mbadge mbadge--aldia" th:unless="${detalle.bloqueado}">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span th:text="${detalle.tieneDeuda() or !detalle.enCurso.isEmpty()} ? 'Activo · con deuda' : 'Activo · al día'">Activo</span>
+                    </span>
+                </div>
+
+                <div class="lalerta lalerta--aviso lalerta--sep" th:if="${detalle.bloqueado and !detalle.bloqueadoPorMulta}">
+                    <i class="bi bi-shield-lock"></i>
+                    <p>Esta cuenta tiene un bloqueo <strong>permanente</strong>. Aunque se cobren las multas, solo el Administrador puede levantarlo.</p>
+                </div>
+
+                <!-- ---------- Por cobrar hoy ---------- -->
+                <section class="mbloque">
+                    <div class="mbloque__cab">
+                        <h3>Por cobrar hoy</h3>
+                        <span>Multas de libros que ya devolvió</span>
+                    </div>
+
+                    <div class="mdeuda" th:classappend="${!detalle.tieneDeuda()} ? 'mdeuda--cero'">
+                        <div>
+                            <small>Total a cobrar</small>
+                            <strong th:text="'S/ ' + ${#numbers.formatDecimal(detalle.totalDeuda, 1, 2)}">S/ 4.00</strong>
+                        </div>
+                        <!-- Cierra esta ventana y abre la de confirmación -->
+                        <button type="button" class="boton boton--primario" th:if="${detalle.tieneDeuda()}"
+                                data-bs-toggle="modal" data-bs-target="#modalCobro">
+                            <span th:text="${detalle.bloqueadoPorMulta} ? 'Cobrar y desbloquear' : 'Cobrar'">Cobrar</span>
+                            <i class="bi bi-unlock"></i></button>
+                        <span class="mbadge mbadge--aldia" th:unless="${detalle.tieneDeuda()}"><i class="bi bi-check2"></i> Nada que cobrar hoy</span>
+                    </div>
+
+                    <div class="mscroll" th:if="${detalle.tieneDeuda()}">
+                        <table class="mtabla">
+                            <thead>
+                            <tr><th>Libro</th><th>Venció</th><th>Devuelto</th><th class="mnum">Atraso</th><th class="mnum">Monto</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m : ${detalle.pendientes}">
+                                <td><strong th:text="${m.titulo}">Cien años de soledad</strong>
+                                    <small th:text="${m.autor} + ' · Ejemplar ' + ${m.codigoEjemplar}">Gabriel García Márquez · Ejemplar BIB-000002</small></td>
+                                <td th:text="${m.vencimientoTexto}">28 jun 2026</td>
+                                <td th:text="${m.devolucionTexto}">29 jun 2026</td>
+                                <td class="mnum"><span class="mdias" th:text="${m.diasRetraso} + (${m.diasRetraso == 1} ? ' día' : ' días')">1 día</span></td>
+                                <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 4.00</strong></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ---------- En curso ---------- -->
+                <section class="mbloque">
+                    <div class="mbloque__cab">
+                        <h3>En curso</h3>
+                        <span>Libros vencidos que todavía no devuelve · aún no se cobra</span>
+                    </div>
+
+                    <th:block th:if="${!detalle.enCurso.isEmpty()}">
+                        <div class="mdeuda mdeuda--curso">
+                            <div>
+                                <small>Acumulado hasta hoy</small>
+                                <strong th:text="'S/ ' + ${#numbers.formatDecimal(detalle.totalEnCurso(), 1, 2)}">S/ 8.00</strong>
+                            </div>
+                            <a class="boton boton--secundario" th:href="@{/recepcion/devoluciones}">
+                                Registrar devolución <i class="bi bi-arrow-right"></i></a>
+                        </div>
+
+                        <div class="mscroll">
+                            <table class="mtabla">
+                                <thead>
+                                <tr><th>Libro</th><th>Venció</th><th>Estado</th><th class="mnum">Atraso</th><th class="mnum">Hasta hoy</th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${detalle.enCurso}">
+                                    <td><strong th:text="${c.titulo}">Rayuela</strong>
+                                        <small th:text="${c.autor} + ' · Ejemplar ' + ${c.codigoEjemplar}">Julio Cortázar · Ejemplar BIB-000005</small></td>
+                                    <td th:text="${c.vencimientoTexto}">3 oct 2026</td>
+                                    <td><span class="mbadge mbadge--aviso">Sin devolver</span></td>
+                                    <td class="mnum"><span class="mdias" th:text="${c.diasRetraso} + (${c.diasRetraso == 1} ? ' día' : ' días')">2 días</span></td>
+                                    <td class="mnum"><strong th:text="'S/ ' + ${#numbers.formatDecimal(c.monto, 1, 2)}">S/ 8.00</strong></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="mbloque__nota">Sube S/ 4 cada día. Se cobra cuando devuelva el libro: recién ahí el monto es definitivo.</p>
+                    </th:block>
+
+                    <p class="mbloque__vacio" th:if="${detalle.enCurso.isEmpty()}">
+                        <i class="bi bi-check-circle"></i> No tiene libros vencidos sin devolver.</p>
+                </section>
+
+                <!-- ---------- Ya cobradas ---------- -->
+                <section class="mbloque">
+                    <div class="mbloque__cab">
+                        <h3>Ya cobradas</h3>
+                        <span>Últimas 10 de este lector</span>
+                    </div>
+
+                    <div class="mscroll" th:if="${!detalle.historial.isEmpty()}">
+                        <table class="mtabla">
+                            <thead><tr><th>Libro</th><th class="mnum">Días</th><th class="mnum">Monto</th><th>Cobrado por</th><th>Fecha</th></tr></thead>
+                            <tbody>
+                            <tr th:each="m : ${detalle.historial}">
+                                <td><strong th:text="${m.titulo}">Las venas abiertas de América Latina</strong></td>
+                                <td class="mnum" th:text="${m.diasRetraso}">2</td>
+                                <td class="mnum" th:text="'S/ ' + ${#numbers.formatDecimal(m.monto, 1, 2)}">S/ 8.00</td>
+                                <td th:text="${m.cobradoPor}">Ana Castillo</td>
+                                <td th:text="${m.cobradoEnTexto}">2 ago 2026, 06:58</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="mbloque__vacio" th:if="${detalle.historial.isEmpty()}">
+                        <i class="bi bi-receipt"></i> Este lector todavía no ha pagado ninguna multa.</p>
+                </section>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -239,7 +405,7 @@
             <div class="modal-header vmodal__cab">
                 <div>
                     <p class="sobretitulo">Confirmar cobro</p>
-                    <h2 class="lcard__titulo" id="modalCobroTitulo">Cobrar y desbloquear</h2>
+                    <h2 class="lcard__titulo" id="modalCobroTitulo" th:text="${detalle.bloqueadoPorMulta} ? 'Cobrar y desbloquear' : 'Cobrar multas'">Cobrar y desbloquear</h2>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -264,18 +430,23 @@
                     </div>
                 </div>
 
-                <div class="vaviso vaviso--reserva" th:if="${detalle.bloqueadoPorMulta}">
+                <div class="vaviso vaviso--reserva" th:if="${detalle.bloqueadoPorMulta and detalle.enCurso.isEmpty()}">
                     <i class="bi bi-unlock"></i>
                     <div><h3>La cuenta se desbloqueará</h3><p>Al registrar el cobro, el lector podrá volver a pedir préstamos.</p></div>
                 </div>
+                <div class="vaviso vaviso--multa" th:if="${detalle.bloqueadoPorMulta and !detalle.enCurso.isEmpty()}">
+                    <i class="bi bi-hourglass-split"></i>
+                    <div><h3>Todavía tiene libros vencidos sin devolver</h3><p>Se registra el cobro, pero la cuenta solo se desbloquea si ya no retiene un libro con 3 días de retraso o más.</p></div>
+                </div>
                 <div class="vaviso vaviso--multa" th:if="${!detalle.bloqueadoPorMulta}">
                     <i class="bi bi-info-circle"></i>
-                    <div><h3>Solo se registra el cobro</h3><p>Esta cuenta no está bloqueada por multa, así que su estado no cambia.</p></div>
+                    <div><h3>Solo se registra el cobro</h3><p>Esta cuenta no está bloqueada por retraso, así que su estado no cambia.</p></div>
                 </div>
                 <p class="vayuda">Confirma que recibiste el pago antes de continuar. Esta acción queda registrada a tu nombre.</p>
             </div>
             <div class="modal-footer vmodal__pie">
-                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <!-- Vuelve al estado de cuenta -->
+                <button type="button" class="boton boton--secundario" data-bs-toggle="modal" data-bs-target="#modalCuenta">Volver</button>
                 <form th:action="@{/recepcion/multas/cobrar}" method="post"
                       onsubmit="this.querySelector('button[type=submit]').disabled = true;">
                     <input type="hidden" name="lectorId" th:value="${detalle.id}">
@@ -311,5 +482,14 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script th:src="@{/js/lector.js}"></script>
 <script th:src="@{/js/ventanilla.js}"></script>
+<script>
+    // El estado de cuenta se abre solo cuando se buscó a un lector (o se pulsó "Ver y cobrar")
+    (function () {
+        var cuenta = document.getElementById('modalCuenta');
+        if (cuenta && cuenta.getAttribute('data-abrir') === 'true' && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(cuenta).show();
+        }
+    })();
+</script>
 </body>
 </html>

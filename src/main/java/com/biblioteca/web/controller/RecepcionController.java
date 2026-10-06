@@ -185,7 +185,9 @@ public class RecepcionController {
     public String multas(@RequestParam(required = false) String q, Model model) {
         model.addAttribute("q", q);
         model.addAttribute("resumen", multaService.resumen());
-        model.addAttribute("deudores", multaService.deudores());
+        model.addAttribute("deudores", multaService.deudores());      // sección "Por cobrar hoy"
+        model.addAttribute("enCurso", multaService.enCurso());        // sección "En curso" (libros aún sin devolver)
+        model.addAttribute("cobradas", multaService.cobradas());      // sección "Cobradas"
         if (q != null && !q.isBlank()) {
             Optional<DetalleLectorMultaDto> detalle = multaService.buscar(q);
             model.addAttribute("detalle", detalle.orElse(null));
@@ -227,7 +229,7 @@ public class RecepcionController {
                                  @RequestParam(required = false) MultipartFile archivo,
                                  RedirectAttributes redirect, Model model) {
         InventarioVentanillaService.Resultado r =
-                inventarioService.registrarLibro(form, nombreArchivo(portada), nombreArchivo(archivo));
+                inventarioService.registrarLibro(form, portada, archivo);      // los archivos se guardan en disco
         if (r.ok()) {
             redirect.addFlashAttribute("mensaje", r.mensaje());
             redirect.addFlashAttribute("libroNuevo", r.libro());
@@ -245,10 +247,7 @@ public class RecepcionController {
         model.addAttribute("resumen", inventarioService.resumenLibros());
         model.addAttribute("libros", inventarioService.libros(q, f));
         model.addAttribute("editoriales", inventarioService.editoriales());
-    }
-
-    private String nombreArchivo(MultipartFile f) {
-        return (f == null || f.isEmpty()) ? null : f.getOriginalFilename();
+        model.addAttribute("categorias", inventarioService.categorias());
     }
 
     // ================================================================= EJEMPLARES

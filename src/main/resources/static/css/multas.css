@@ -1,0 +1,142 @@
+/* =====================================================================
+   MULTAS POR SECCIONES  (pantalla /recepcion/multas)
+   Requiere ventanilla.css: mtabla, mbadge, mdeuda, vmodal
+   ===================================================================== */
+
+/* ---------- Pestañas de sección (Por cobrar hoy · En curso · Cobradas) ---------- */
+.msecciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 32px 0 0;
+}
+
+.msecciones button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    background: #fff;
+    font-family: var(--sans);
+    font-size: calc(13px * var(--fs, 1));
+    font-weight: 600;
+    color: var(--suave);
+    cursor: pointer;
+    transition: color .2s, border-color .2s, background .2s;
+}
+
+.msecciones button:hover {
+    color: var(--navy);
+    border-color: var(--navy);
+}
+
+.msecciones button.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+}
+
+/* Contador dentro de la pestaña */
+.msecciones__n {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--gris-bg);
+    font-size: calc(11.5px * var(--fs, 1));
+    font-weight: 700;
+    text-align: center;
+    color: var(--navy);
+}
+
+.msecciones button.active .msecciones__n {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.mpaneles > .tab-pane > .lcard {
+    margin-top: 16px;
+}
+
+/* ---------- Estado de cuenta del lector (ventana emergente) ---------- */
+.mcuenta .modal-body {
+    padding-top: 0;
+}
+
+.mcuenta .mlector {
+    margin-top: 22px;
+}
+
+/* Cada bloque de la ventana: Por cobrar hoy · En curso · Ya cobradas */
+.mbloque {
+    margin-top: 28px;
+}
+
+.mbloque__cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.mbloque__cab h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: calc(20px * var(--fs, 1));
+    font-weight: 400;
+    color: var(--navy);
+}
+
+.mbloque__cab span {
+    font-size: calc(12.5px * var(--fs, 1));
+    color: var(--suave);
+}
+
+.mbloque__nota {
+    margin: 10px 0 0;
+    font-size: calc(13px * var(--fs, 1));
+    color: var(--suave);
+}
+
+.mbloque .mdeuda {
+    margin-top: 14px;
+}
+
+/* El total "en curso" va en naranja: todavía no es un monto final */
+.mdeuda--curso {
+    background: #fbeee0;
+}
+
+.mdeuda--curso strong {
+    color: var(--naranja);
+}
+
+.mbloque__vacio {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: var(--gris-bg);
+    font-size: calc(13.5px * var(--fs, 1));
+    color: var(--suave);
+}
+
+.mbloque__vacio i {
+    margin-right: 6px;
+    color: var(--verde);
+}
+
+/* La etiqueta de estado va a la derecha del nombre */
+.mcuenta .mlector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.mcuenta .mlector .mbadge {
+    margin-left: auto;
+}

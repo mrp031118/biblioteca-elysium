@@ -43,6 +43,7 @@ import com.biblioteca.web.repository.UbicacionRepository;
 import com.biblioteca.web.repository.UsuarioRepository;
 import com.biblioteca.web.security.UsuarioPrincipal;
 import com.biblioteca.web.service.DevolucionVentanillaService;
+import com.biblioteca.web.service.InventarioVentanillaService;
 import com.biblioteca.web.service.LectorService;
 import com.biblioteca.web.service.MultaVentanillaService;
 import com.biblioteca.web.service.PrestamoVentanillaService;
@@ -90,6 +91,7 @@ class ReglasDeNegocioTests {
     @Autowired private DevolucionVentanillaService devolucionService;
     @Autowired private MultaVentanillaService multaService;
     @Autowired private LectorService lectorService;
+    @Autowired private InventarioVentanillaService inventarioService;
     @Autowired private ReglasAutomaticasService reglas;
 
     @PersistenceContext private EntityManager em;
@@ -471,6 +473,57 @@ class ReglasDeNegocioTests {
         lectorService.cancelarReserva(r.getId());
 
         assertThat(r.getEstado()).isEqualTo(Reserva.Estado.DISPONIBLE);
+    }
+
+    // =====================================================================================
+    // INVENTARIO (alta de ejemplares)
+    // =====================================================================================
+
+    @Test
+    @DisplayName("Alta de ejemplar: queda DISPONIBLE, a nombre de la recepcionista, y sube el stock del libro")
+    void altaDeEjemplar() {
+        Libro libro = nuevoLibro(300);
+        String codigo = "TEST-" + CONTADOR.incrementAndGet();
+
+        InventarioVentanillaService.Resultado r = inventarioService.registrarEjemplar(libro.getId(), codigo, ubicacion().getId());
+
+        assertThat(r.ok()).isTrue();
+        Ejemplar e = ejemplares.findByCodigoBarras(codigo).orElseThrow();
+        assertThat(e.getEstado()).isEqualTo(Ejemplar.Estado.DISPONIBLE);
+        assertThat(e.getRegistradoPor().getId()).isEqualTo(recepcionista.getId());
+        assertThat(r.libro().disponibles()).isEqualTo(1);
+        assertThat(r.libro().total()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Alta de ejemplar: no se repite un código de barras")
+    void codigoDeBarrasNoSeRepite() {
+        Libro libro = nuevoLibro(300);
+        Ejemplar existente = nuevaCopia(libro);
+
+        InventarioVentanillaService.Resultado r =
+                inventarioService.registrarEjemplar(libro.getId(), existente.getCodigoBarras(), ubicacion().getId());
+
+        assertThat(r.ok()).isFalse();
+        assertThat(ejemplares.countByLibroIdAndEstado(libro.getId(), Ejemplar.Estado.DISPONIBLE)).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("Alta de ejemplar con fila de espera: la copia nueva se aparta para el primero de la fila")
+    void copiaNuevaVaParaElPrimeroDeLaFila() {
+        Usuario quienLoTiene = nuevoLector();
+        Usuario enEspera = nuevoLector();
+        Libro libro = nuevoLibro(300);
+        prestamoAbierto(quienLoTiene, nuevaCopia(libro), 5);
+        Reserva espera = reservaDirecta(enEspera, libro, Reserva.Estado.EN_COLA, 1, null);
+
+        InventarioVentanillaService.Resultado r = inventarioService.registrarEjemplar(
+                libro.getId(), "TEST-" + CONTADOR.incrementAndGet(), ubicacion().getId());
+
+        assertThat(r.ok()).isTrue();
+        assertThat(espera.getEstado()).isEqualTo(Reserva.Estado.DISPONIBLE);
+        assertThat(espera.getFechaVence()).isNotNull();
+        assertThat(r.libro().disponibles()).isZero();                    // la copia existe, pero ya está apartada
     }
 
     // =====================================================================================

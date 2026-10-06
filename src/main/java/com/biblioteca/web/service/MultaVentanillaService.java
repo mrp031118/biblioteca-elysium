@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.biblioteca.web.dto.CobroMultaRegistradoDto;
 import com.biblioteca.web.dto.DetalleLectorMultaDto;
 import com.biblioteca.web.dto.DeudorMultaDto;
+import com.biblioteca.web.dto.MultaCobradaDto;
 import com.biblioteca.web.dto.MultaPendienteDto;
 import com.biblioteca.web.dto.ResumenMultasDto;
 import com.biblioteca.web.entity.Libro;
@@ -76,8 +79,9 @@ public class MultaVentanillaService {
         BigDecimal recaudado = suma(multas.findByEstadoAndCobradoPorIdAndCobradoEnBetween(Multa.Estado.PAGADA,
                 usuarioActual.id(), hoy.atStartOfDay(), hoy.atTime(LocalTime.MAX)));
         List<Multa> pendientes = multas.findByEstado(Multa.Estado.PENDIENTE);
+        BigDecimal enCurso = enCurso().stream().map(DeudorMultaDto::total).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new ResumenMultasDto(recaudado, pendientes.size(), suma(pendientes),
-                (int) usuarios.countByEstado(Usuario.Estado.BLOQUEADO));
+                (int) usuarios.countByEstado(Usuario.Estado.BLOQUEADO), enCurso.setScale(2));
     }
 
     // ------------------------------------------------------- lectores con deuda
@@ -95,6 +99,48 @@ public class MultaVentanillaService {
         }
         lista.sort(Comparator.comparing(DeudorMultaDto::total).reversed());
         return lista;
+    }
+
+    // ------------------------------------------------------- multas en curso
+    /**
+     * Lectores con libros vencidos que TODAVÍA NO DEVUELVEN, primero el de mayor atraso.
+     * Su multa sube S/ 4 por día y aún no se puede cobrar: se cierra cuando devuelven el libro.
+     * (cantidad = libros vencidos · total = lo acumulado hasta hoy)
+     */
+    public List<DeudorMultaDto> enCurso() {
+        Set<Long> yaConMulta = multas.findConLectorByEstado(Multa.Estado.PENDIENTE).stream()
+                .map(m -> m.getPrestamo().getId()).collect(Collectors.toSet());
+
+        Map<Long, List<Prestamo>> porLector = new LinkedHashMap<>();
+        for (Prestamo p : prestamos.findConTodoByEstadoIn(VentanillaApoyo.PRESTAMO_ABIERTO)) {
+            if (VentanillaApoyo.diasRetraso(p) > 0 && !yaConMulta.contains(p.getId())) {
+                porLector.computeIfAbsent(p.getUsuario().getId(), k -> new ArrayList<>()).add(p);
+            }
+        }
+        List<DeudorMultaDto> lista = new ArrayList<>();
+        for (List<Prestamo> suyos : porLector.values()) {
+            Usuario u = suyos.get(0).getUsuario();
+            int dias = suyos.stream().mapToInt(VentanillaApoyo::diasRetraso).sum();
+            lista.add(new DeudorMultaDto(u.getId(), VentanillaApoyo.nombre(u), numero(u), u.getDni(), bloqueado(u),
+                    suyos.size(), VentanillaApoyo.MULTA_POR_DIA.multiply(BigDecimal.valueOf(dias)).setScale(2),
+                    suyos.stream().mapToInt(VentanillaApoyo::diasRetraso).max().orElse(0)));
+        }
+        lista.sort(Comparator.comparingInt(DeudorMultaDto::maxDias).reversed());
+        return lista;
+    }
+
+    // ------------------------------------------------------- multas ya cobradas
+    /** Las últimas 20 multas cobradas en la biblioteca, la más reciente primero. */
+    public List<MultaCobradaDto> cobradas() {
+        return multas.findTop20ByEstadoOrderByCobradoEnDesc(Multa.Estado.PAGADA).stream()
+                .map(m -> {
+                    Usuario u = m.getPrestamo().getUsuario();
+                    return new MultaCobradaDto(VentanillaApoyo.nombre(u), numero(u),
+                            m.getPrestamo().getEjemplar().getLibro().getTitulo(), m.getDiasRetraso(), m.getMonto(),
+                            m.getCobradoPor() == null ? "" : VentanillaApoyo.nombre(m.getCobradoPor()),
+                            m.getCobradoEn() == null ? "" : fechaHora(m.getCobradoEn()));
+                })
+                .toList();
     }
 
     // ---------------------------------------------------------------- búsqueda
@@ -117,8 +163,23 @@ public class MultaVentanillaService {
                 .map(this::aDto).toList();
         BigDecimal total = pendientes.stream().map(MultaPendienteDto::monto).reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Libros vencidos que aún no devuelve: su multa sigue creciendo, se muestra pero todavía no se cobra
+        Set<Long> yaConMulta = todas.stream().map(m -> m.getPrestamo().getId()).collect(Collectors.toSet());
+        List<MultaPendienteDto> enCurso = prestamos.findConLibroByUsuarioIdAndEstadoIn(u.getId(), VentanillaApoyo.PRESTAMO_ABIERTO)
+                .stream()
+                .filter(p -> VentanillaApoyo.diasRetraso(p) > 0 && !yaConMulta.contains(p.getId()))
+                .sorted(Comparator.comparing(Prestamo::getFechaLimite))
+                .map(p -> {
+                    Libro libro = p.getEjemplar().getLibro();
+                    int dias = VentanillaApoyo.diasRetraso(p);
+                    return new MultaPendienteDto(p.getId(), libro.getTitulo(), CatalogoService.autores(libro.getAutores()),
+                            p.getEjemplar().getCodigoBarras(), VentanillaApoyo.fecha(p.getFechaLimite()), "Sin devolver",
+                            dias, VentanillaApoyo.MULTA_POR_DIA.multiply(BigDecimal.valueOf(dias)), null, null);
+                })
+                .toList();
+
         return Optional.of(new DetalleLectorMultaDto(u.getId(), VentanillaApoyo.nombre(u), numero(u), u.getDni(),
-                bloqueado(u), u.getEstado() == Usuario.Estado.BLOQUEADO, total.setScale(2), pendientes, historial));
+                bloqueado(u), u.getEstado() == Usuario.Estado.BLOQUEADO, total.setScale(2), pendientes, historial, enCurso));
     }
 
     // ------------------------------------------------------------------- cobro

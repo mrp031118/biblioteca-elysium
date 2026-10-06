@@ -32,4 +32,13 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
 
     @EntityGraph(attributePaths = { "libro", "registradoPor" })
     List<Ejemplar> findTop5ByOrderByFechaIngresoDesc();
+
+    // ---- Inventario (Recepcionista) ----
+
+    /** Todas las copias, la más nueva primero, con su libro, autores, estantería y quién la registró. */
+    @EntityGraph(attributePaths = { "libro", "libro.autores", "ubicacion", "registradoPor" })
+    List<Ejemplar> findConTodoByOrderByFechaIngresoDesc();
+
+    @EntityGraph(attributePaths = { "libro", "libro.autores", "ubicacion", "registradoPor" })
+    List<Ejemplar> findConTodoByLibroIdOrderByCodigoBarrasAsc(Long libroId);
 }

@@ -153,7 +153,7 @@ public class CatalogoService {
     }
 
     /** Por libro: [0] = copias que se pueden ofrecer ahora, [1] = copias totales sin las dañadas. */
-    private Map<Long, int[]> stockPorLibro() {
+    public Map<Long, int[]> stockPorLibro() {
         Map<Long, int[]> stock = new HashMap<>();
         for (Object[] fila : ejemplares.contarPorLibroYEstado()) {
             Long libroId = ((Number) fila[0]).longValue();

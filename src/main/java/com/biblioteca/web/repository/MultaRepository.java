@@ -38,4 +38,11 @@ public interface MultaRepository extends JpaRepository<Multa, Long> {
     /** Lo que cobró una recepcionista en un rango de tiempo ("Recaudado hoy"). */
     List<Multa> findByEstadoAndCobradoPorIdAndCobradoEnBetween(Multa.Estado estado, Long cobradoPorId,
                                                                 LocalDateTime desde, LocalDateTime hasta);
+
+    // ---- Pantalla de multas por secciones ----
+
+    /** Las últimas multas cobradas, con el lector, el libro y quién cobró ya cargados. */
+    @EntityGraph(attributePaths = { "cobradoPor", "prestamo", "prestamo.usuario", "prestamo.ejemplar",
+            "prestamo.ejemplar.libro" })
+    List<Multa> findTop20ByEstadoOrderByCobradoEnDesc(Multa.Estado estado);
 }

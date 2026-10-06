@@ -69,4 +69,10 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
 
     /** Préstamos abiertos cuya fecha límite fue ese día o antes (para el bloqueo a los 3 días). */
     List<Prestamo> findByEstadoInAndFechaLimiteLessThanEqual(Collection<Prestamo.Estado> estados, LocalDate fecha);
+
+    // ---- Consulta de lectores (Recepcionista) ----
+
+    /** Todos los préstamos en esos estados, con el lector, la copia, el libro y sus autores cargados. */
+    @EntityGraph(attributePaths = { "usuario", "ejemplar", "ejemplar.libro", "ejemplar.libro.autores" })
+    List<Prestamo> findConTodoByEstadoIn(Collection<Prestamo.Estado> estados);
 }

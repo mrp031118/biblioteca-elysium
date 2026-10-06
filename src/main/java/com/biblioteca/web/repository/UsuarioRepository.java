@@ -1,5 +1,7 @@
 package com.biblioteca.web.repository;
 
+import com.biblioteca.web.entity.Rol;
+import java.util.List;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
@@ -35,4 +37,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     // ---- Paso 6 ----
 
     long countByEstado(Usuario.Estado estado);
+
+    // ---- Consulta de lectores (Recepcionista) ----
+
+    /** Los usuarios que tienen ese rol (usuario_rol). */
+    List<Usuario> findByRolesNombre(Rol.Nombre nombre);
 }

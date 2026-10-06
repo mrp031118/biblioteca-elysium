@@ -1,33 +1,41 @@
 package com.biblioteca.web.service;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.biblioteca.web.dto.CatalogoLibroDto;
 import com.biblioteca.web.dto.DetalleCatalogoDto;
-import com.biblioteca.web.dto.EjemplarRecepcionDto;
 import com.biblioteca.web.dto.LibroRecepcionDto;
 import com.biblioteca.web.dto.ResumenCatalogoDto;
+import com.biblioteca.web.entity.Ejemplar;
+import com.biblioteca.web.entity.Reserva;
+import com.biblioteca.web.repository.EjemplarRepository;
+import com.biblioteca.web.repository.ReservaRepository;
 
 /**
- * Consulta del catálogo en ventanilla (solo lectura). Usa los libros y ejemplares del servicio de Inventario.
- * La cola de espera es de prueba; con la BD sale de reserva (estado EN_COLA) agrupada por libro.
+ * Consulta del catálogo en ventanilla (solo lectura), con datos reales:
+ * disponibilidad, estanterías donde hay copias y cuántos lectores esperan cada título.
  */
 @Service
+@Transactional(readOnly = true)
 public class CatalogoVentanillaService {
 
-    /** libroId → lectores en cola (datos de prueba). */
-    private static final Map<Long, Integer> COLA = Map.of(2L, 2, 3L, 1);
-
     private final InventarioVentanillaService inventario;
+    private final ReservaRepository reservas;
+    private final EjemplarRepository ejemplares;
 
-    public CatalogoVentanillaService(InventarioVentanillaService inventario) {
+    public CatalogoVentanillaService(InventarioVentanillaService inventario, ReservaRepository reservas,
+                                     EjemplarRepository ejemplares) {
         this.inventario = inventario;
+        this.reservas = reservas;
+        this.ejemplares = ejemplares;
     }
 
     public ResumenCatalogoDto resumen() {
@@ -36,10 +44,26 @@ public class CatalogoVentanillaService {
         return new ResumenCatalogoDto(todos.size(), disponibles, todos.stream().mapToInt(CatalogoLibroDto::enCola).sum());
     }
 
-    /** q busca en título, autor, editorial e ISBN. filtro: FISICO | EN_LINEA | DISPONIBLES | COLA | null (todos). */
+    /** q busca en título, autor, editorial, categoría e ISBN. filtro: FISICO | EN_LINEA | DISPONIBLES | COLA | null (todos). */
     public List<CatalogoLibroDto> libros(String q, String filtro) {
         String formato = "FISICO".equals(filtro) || "EN_LINEA".equals(filtro) ? filtro : null;
-        return inventario.libros(q, formato).stream().map(this::aDto)
+
+        // Lectores esperando cada libro: reservas EN_COLA agrupadas por libro
+        Map<Long, Integer> enCola = new HashMap<>();
+        for (Object[] fila : reservas.contarPorLibro(Reserva.Estado.EN_COLA)) {
+            enCola.put(((Number) fila[0]).longValue(), ((Number) fila[1]).intValue());
+        }
+        // Estanterías donde hay copias DISPONIBLE de cada libro
+        Map<Long, List<String>> estantes = new HashMap<>();
+        for (Ejemplar e : ejemplares.findConTodoByOrderByFechaIngresoDesc()) {
+            if (e.getEstado() == Ejemplar.Estado.DISPONIBLE) {
+                estantes.computeIfAbsent(e.getLibro().getId(), k -> new java.util.ArrayList<>())
+                        .add(e.getUbicacion().getEstanteria() + " · " + e.getUbicacion().getSeccion());
+            }
+        }
+
+        return inventario.libros(q, formato).stream()
+                .map(l -> aDto(l, enCola.getOrDefault(l.id(), 0), estantes.getOrDefault(l.id(), List.of())))
                 .filter(l -> filtro == null || switch (filtro) {
                     case "DISPONIBLES" -> !l.fisico() || l.disponibles() > 0;
                     case "COLA" -> l.enCola() > 0;
@@ -53,11 +77,9 @@ public class CatalogoVentanillaService {
                 .map(l -> new DetalleCatalogoDto(l, inventario.ejemplaresDeLibro(l.id())));
     }
 
-    private CatalogoLibroDto aDto(LibroRecepcionDto l) {
-        String ubicaciones = !l.fisico() ? "" : inventario.ejemplaresDeLibro(l.id()).stream()
-                .filter(e -> "DISPONIBLE".equals(e.estado())).map(EjemplarRecepcionDto::ubicacion)
-                .distinct().collect(Collectors.joining(", "));
+    private CatalogoLibroDto aDto(LibroRecepcionDto l, int enCola, List<String> estantes) {
+        String ubicaciones = estantes.stream().distinct().sorted().collect(Collectors.joining(", "));
         return new CatalogoLibroDto(l.id(), l.titulo(), l.autores(), l.editorial(), l.isbn(), l.paginas(), l.fisico(),
-                l.plazoDias(), l.disponibles(), l.total(), COLA.getOrDefault(l.id(), 0), ubicaciones, l.tono());
+                l.plazoDias(), l.disponibles(), l.total(), enCola, ubicaciones, l.tono());
     }
 }

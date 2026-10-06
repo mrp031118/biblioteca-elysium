@@ -62,4 +62,10 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
     /** Busca por ISBN sin importar los guiones: la pistola lectora envía solo los 13 dígitos. */
     @Query(value = "SELECT * FROM libro WHERE REPLACE(isbn, '-', '') = :isbn", nativeQuery = true)
     Optional<Libro> buscarPorIsbnSinGuiones(@Param("isbn") String isbn);
+
+    // ---- Inventario (Recepcionista) ----
+
+    /** Todos los libros (físicos y en línea), el más nuevo primero, con autores y editorial cargados. */
+    @EntityGraph(attributePaths = { "autores", "editorial" })
+    List<Libro> findConAutoresByOrderByIdDesc();
 }
