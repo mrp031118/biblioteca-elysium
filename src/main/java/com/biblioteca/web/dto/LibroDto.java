@@ -7,6 +7,7 @@ public record LibroDto(
         String categoria,
         int anio,
         int disponibles,
-        String portada) {
+        String portada,      // color de la tapa dibujada (teal, ocre...)
+        String imagen) {     // foto real de la portada (libro.portada_url); se muestra en la ventana de detalle
 
 }

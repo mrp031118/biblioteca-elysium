@@ -5,6 +5,7 @@
 <link rel="stylesheet" th:href="@{/css/lector.css}">
 <link rel="stylesheet" th:href="@{/css/recepcion.css}">
 <link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
 
 <div class="lector-app">
 
@@ -165,25 +166,59 @@
                         <div class="icampo">
                             <label for="isbn" id="etiquetaIsbn">ISBN (obligatorio en libros físicos)</label>
                             <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}"
-                                   inputmode="numeric" data-siguiente="editorial" placeholder="978-84-663-2920-0">
+                                   inputmode="numeric" data-siguiente="editorialId" placeholder="978-84-663-2920-0">
                             <p class="iayuda">Identifica el título, no la copia. 10 o 13 dígitos.</p>
                         </div>
 
                         <div class="icampo">
-                            <label for="editorial">Editorial</label>
-                            <input class="icontrol" type="text" id="editorial" name="editorial" th:value="${form.editorial}"
-                                   list="listaEditoriales" required placeholder="Elige o escribe una nueva">
-                            <datalist id="listaEditoriales">
-                                <option th:each="e : ${editoriales}" th:value="${e}"></option>
+                            <label for="editorialId">Editorial</label>
+                            <!-- Las opciones salen de la tabla editorial. El valor 0 significa "agregar una nueva". -->
+                            <select class="icontrol" id="editorialId" name="editorialId" required>
+                                <option value="" disabled th:selected="${form.editorialId == null}">Elige una editorial…</option>
+                                <option th:each="e : ${editoriales}" th:value="${e.id}" th:text="${e.nombre}"
+                                        th:selected="${form.editorialId != null and form.editorialId == e.id}">Alfaguara</option>
+                                <option value="0" th:selected="${form.editorialId != null and form.editorialId == 0}">+ Agregar una editorial nueva…</option>
+                            </select>
+                            <input class="icontrol icontrol--debajo" type="text" id="editorial" name="editorial" th:value="${form.editorial}"
+                                   maxlength="150" hidden placeholder="Nombre de la nueva editorial" aria-label="Nombre de la nueva editorial">
+                        </div>
+
+                        <div class="icampo">
+                            <label for="categoria">Categoría</label>
+                            <input class="icontrol" type="text" id="categoria" name="categoria" th:value="${form.categoria}"
+                                   list="listaCategorias" maxlength="60" required placeholder="Ej. Literatura, Historia, Ciencias">
+                            <datalist id="listaCategorias">
+                                <option th:each="c : ${categorias}" th:value="${c}"></option>
                             </datalist>
+                            <p class="iayuda">Es el filtro que ven los lectores en el catálogo.</p>
+                        </div>
+
+                        <div class="icampo">
+                            <label for="anio">Año de publicación (opcional)</label>
+                            <input class="icontrol" type="number" id="anio" name="anio" th:value="${form.anio}"
+                                   min="1" max="2100" placeholder="Ej. 1967">
                         </div>
 
                         <div class="icampo icampo--completo">
-                            <label for="autores">Autor(es)</label>
+                            <span class="icampo__lbl">Autor(es)</span>
+                            <input class="icontrol ichecks__filtro" type="search" id="filtroAutores"
+                                   placeholder="Buscar en la lista de autores…" aria-label="Buscar en la lista de autores">
+                            <!-- Las casillas salen de la tabla autor -->
+                            <div class="ichecks" id="listaAutores">
+                                <label th:each="a : ${autores}">
+                                    <input type="checkbox" class="js-autor" name="autorIds" th:value="${a.id}"
+                                           th:attr="data-anonimo=${a.anonimo} ? 'true' : null"
+                                           th:checked="${form.autorIds != null and form.autorIds.contains(a.id)}">
+                                    <span th:text="${a.nombre}">Gabriel García Márquez</span>
+                                </label>
+                                <p class="ichecks__vacio" id="autoresSinResultado" hidden>Ningún autor coincide. Puedes agregarlo abajo.</p>
+                            </div>
+                            <p class="iayuda">Marca «Autor Anónimo» solo si la obra no tiene autor; no se combina con otros.</p>
+
+                            <label class="icampo__extra" for="autores">¿Falta algún autor? Agrégalo aquí</label>
                             <input class="icontrol" type="text" id="autores" name="autores" th:value="${form.autores}"
-                                   required placeholder="Separa varios autores con coma">
-                            <label class="icheck"><input type="checkbox" id="anonimo" name="anonimo" value="true" th:checked="${form.anonimo}">
-                                Obra sin autor (se guarda como «Autor Anónimo»)</label>
+                                   placeholder="Ej. José María Arguedas (varios separados por coma)">
+                            <p class="iayuda">Se guardará en la lista de autores al registrar el libro.</p>
                         </div>
 
                         <div class="icampo">

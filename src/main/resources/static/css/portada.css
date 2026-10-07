@@ -1,0 +1,54 @@
+/* =====================================================================
+   PORTADA REAL DEL LIBRO  (solo en la ventana de detalle del catálogo del Lector)
+   Sobre la tapa dibujada se coloca la foto que subió la recepcionista.
+   Está oculta y aparece al pasar el cursor (o al tocarla en el celular).
+   Si el libro no tiene foto, o no carga, la tapa dibujada queda como siempre.
+   ===================================================================== */
+
+.lmodal .portada {
+    overflow: hidden;                 /* la foto respeta las esquinas del libro */
+}
+
+.portada__foto {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;                /* llena la tapa sin deformar la imagen */
+    border-radius: inherit;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity .4s ease, transform .5s ease;
+    pointer-events: none;
+}
+
+/* .portada--con-foto la pone el script solo cuando la imagen cargó bien */
+.portada--con-foto {
+    cursor: pointer;
+}
+
+.portada--con-foto:hover .portada__foto,
+.portada--con-foto.portada--ver-foto .portada__foto {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* Pista debajo del libro: solo se ve si hay foto */
+.lmodal__pista {
+    margin: 12px 0 0;
+    font-size: calc(12px * var(--fs, 1));
+    text-align: center;
+    color: var(--suave);
+}
+
+.lmodal__pista i {
+    margin-right: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portada__foto {
+        transition: none;
+        transform: none;
+    }
+}

@@ -246,7 +246,8 @@ public class RecepcionController {
         model.addAttribute("formato", f);
         model.addAttribute("resumen", inventarioService.resumenLibros());
         model.addAttribute("libros", inventarioService.libros(q, f));
-        model.addAttribute("editoriales", inventarioService.editoriales());
+        model.addAttribute("editoriales", inventarioService.editoriales());   // de la tabla editorial
+        model.addAttribute("autores", inventarioService.autores());           // de la tabla autor
         model.addAttribute("categorias", inventarioService.categorias());
     }
 

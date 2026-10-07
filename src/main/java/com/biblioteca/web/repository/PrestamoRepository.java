@@ -75,4 +75,16 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
     /** Todos los préstamos en esos estados, con el lector, la copia, el libro y sus autores cargados. */
     @EntityGraph(attributePaths = { "usuario", "ejemplar", "ejemplar.libro", "ejemplar.libro.autores" })
     List<Prestamo> findConTodoByEstadoIn(Collection<Prestamo.Estado> estados);
+
+    // ---- Consulta de préstamos (Recepcionista) ----
+
+    long countByEstadoIn(Collection<Prestamo.Estado> estados);
+
+    /** Préstamos en esos estados con el lector, la copia, el libro y quién lo entregó ya cargados. */
+    @EntityGraph(attributePaths = { "usuario", "ejemplar", "ejemplar.libro", "entregadoPor" })
+    List<Prestamo> findParaListaByEstadoIn(Collection<Prestamo.Estado> estados);
+
+    /** Los 100 préstamos devueltos más recientes, con el lector, la copia, el libro y quién lo recibió. */
+    @EntityGraph(attributePaths = { "usuario", "ejemplar", "ejemplar.libro", "recibidoPor" })
+    List<Prestamo> findTop100ByEstadoOrderByDevueltoEnDesc(Prestamo.Estado estado);
 }

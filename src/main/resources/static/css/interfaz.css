@@ -1,0 +1,214 @@
+/* =====================================================================
+   INTERFAZ COMÚN (se carga en todas las páginas desde fragments/head)
+   1. Mensajes emergentes: avisos de la campana y resultados de una acción
+   2. Ojo para ver / ocultar la contraseña
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. MENSAJES EMERGENTES
+   --------------------------------------------------------------------- */
+.emergentes {
+    position: fixed;
+    top: 92px;                         /* debajo de la barra superior */
+    right: 24px;
+    z-index: 1080;                     /* por encima de las ventanas (modal = 1055) */
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(400px, calc(100vw - 32px));
+    pointer-events: none;              /* el espacio vacío no tapa la página */
+}
+
+.emergente {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 44px 16px 18px;
+    border: 1px solid var(--borde, #e3e8eb);
+    border-left: 4px solid var(--navy, #10304a);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(16, 48, 74, .18);
+    font-family: var(--sans, system-ui, sans-serif);
+    color: var(--texto, #1b2b38);
+    pointer-events: auto;
+    overflow: hidden;
+    animation: emergente-entra .35s ease both;
+}
+
+.emergente--sale {
+    animation: emergente-sale .25s ease both;
+}
+
+@keyframes emergente-entra {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes emergente-sale {
+    to { opacity: 0; transform: translateX(24px); }
+}
+
+.emergente__icono {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--gris-bg, #eef2f3);
+    font-size: 17px;
+    color: var(--navy, #10304a);
+}
+
+.emergente__cuerpo {
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.emergente__titulo {
+    margin: 0 0 2px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--navy, #10304a);
+}
+
+.emergente__cuerpo p {
+    margin: 0;
+    color: var(--suave, #6b7a86);
+}
+
+.emergente__cuerpo p + p {
+    margin-top: 4px;
+}
+
+.emergente__cuerpo strong {
+    color: var(--texto, #1b2b38);
+}
+
+.emergente__enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy, #10304a);
+    text-decoration: none;
+}
+
+.emergente__enlace:hover {
+    text-decoration: underline;
+}
+
+.emergente__cerrar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 13px;
+    color: var(--suave, #6b7a86);
+    cursor: pointer;
+}
+
+.emergente__cerrar:hover {
+    background: var(--gris-bg, #eef2f3);
+    color: var(--navy, #10304a);
+}
+
+/* Barra que se va consumiendo: indica cuánto falta para que se cierre solo */
+.emergente__tiempo {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: currentColor;
+    opacity: .25;
+    transform-origin: left;
+    animation: emergente-tiempo linear forwards;
+}
+
+.emergente:hover .emergente__tiempo {
+    animation-play-state: paused;      /* mientras se lee, no avanza */
+}
+
+@keyframes emergente-tiempo {
+    to { transform: scaleX(0); }
+}
+
+/* Colores según el tipo */
+.emergente--ok        { border-left-color: var(--verde, #2f7d5b); }
+.emergente--ok        .emergente__icono { background: #e6f2ec; color: var(--verde, #2f7d5b); }
+.emergente--error     { border-left-color: #b3402f; }
+.emergente--error     .emergente__icono { background: #fbe9e6; color: #b3402f; }
+.emergente--aviso     { border-left-color: var(--naranja, #b97a4e); }
+.emergente--aviso     .emergente__icono { background: #fbeee0; color: var(--naranja, #b97a4e); }
+
+/* La campana ya no abre una lista: es un botón normal */
+[data-avisos-campana] {
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .emergentes {
+        top: 76px;
+        right: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .emergente,
+    .emergente--sale {
+        animation: none;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   2. OJO DE LA CONTRASEÑA
+   --------------------------------------------------------------------- */
+.clave {
+    position: relative;
+    display: block;
+}
+
+.clave > input {
+    padding-right: 48px;               /* el texto no se mete debajo del ojo */
+}
+
+.clave__ojo {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 18px;
+    color: var(--suave, #6b7a86);
+    cursor: pointer;
+}
+
+.clave__ojo:hover,
+.clave__ojo:focus-visible {
+    background: var(--gris-bg, #eef2f3);
+    color: var(--navy, #10304a);
+}
+
+/* Algunos navegadores (Edge) ponen su propio ojo: se oculta para que no salgan dos */
+.clave > input::-ms-reveal,
+.clave > input::-ms-clear {
+    display: none;
+}

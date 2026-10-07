@@ -139,7 +139,7 @@ public class CatalogoService {
     private LibroDto aDto(Libro l, Map<Long, int[]> stock) {
         int[] s = stock.getOrDefault(l.getId(), new int[] { 0, 0 });
         return new LibroDto(l.getId(), l.getTitulo(), autores(l.getAutores()), l.getCategoria(), anio(l), s[0],
-                tono(l.getId()));
+                tono(l.getId()), l.getPortadaUrl());
     }
 
     private LibroDigitalDto aDigital(Libro l) {

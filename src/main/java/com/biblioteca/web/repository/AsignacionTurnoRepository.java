@@ -16,4 +16,10 @@ public interface AsignacionTurnoRepository extends JpaRepository<AsignacionTurno
     /** Los turnos de una recepcionista en un día de la semana, con el turno (horas) ya cargado. */
     @EntityGraph(attributePaths = { "turno" })
     List<AsignacionTurno> findConTurnoByUsuarioIdAndDiaSemana(Long usuarioId, AsignacionTurno.Dia diaSemana);
+
+    // ---- Control de acceso por turno ----
+
+    /** Todas las asignaciones de una recepcionista (cualquier día), con el turno (horas) ya cargado. */
+    @EntityGraph(attributePaths = { "turno" })
+    List<AsignacionTurno> findConTurnoByUsuarioId(Long usuarioId);
 }

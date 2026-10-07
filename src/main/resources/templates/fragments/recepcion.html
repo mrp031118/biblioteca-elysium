@@ -65,6 +65,9 @@
                 <i class="bi bi-upc"></i><span>Ejemplares</span></a>
 
             <p class="lnav__titulo">Consulta</p>
+            <a class="lnav__item" th:href="@{/recepcion/prestamos/lista}"
+                th:classappend="${activo == 'prestamosLista'} ? 'activo'">
+                <i class="bi bi-list-check"></i><span>Préstamos</span></a>
             <a class="lnav__item" th:href="@{/recepcion/lectores}" th:classappend="${activo == 'lectores'} ? 'activo'">
                 <i class="bi bi-people"></i><span>Lectores</span></a>
             <a class="lnav__item" th:href="@{/recepcion/catalogo}">
@@ -78,8 +81,6 @@
                 <p>Estamos aquí para ayudarte con lo que necesites.</p>
                 <a class="enlace-flecha" th:href="@{/nosotros}">Contactar soporte <i class="bi bi-arrow-right"></i></a>
             </div>
-            <a class="lvolver" th:href="@{/}"><i class="bi bi-box-arrow-left"></i><span>Volver al sitio
-                    público</span></a>
         </div>
     </aside>
 
@@ -105,18 +106,17 @@
                     2026</span></span>
 
             <!-- Avisos -->
-            <div class="dropdown">
-                <button type="button" class="lbarra__campana" data-bs-toggle="dropdown" aria-expanded="false"
-                    aria-label="Avisos">
-                    <i class="bi bi-bell"></i>
-                    <span class="lbarra__punto" th:if="${!#lists.isEmpty(avisos)}"></span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end lmenu-desplegable lavisos">
-                    <li class="lavisos__titulo">Avisos</li>
-                    <li class="lavisos__item" th:each="aviso : ${avisos}" th:text="${aviso.titulo}">Aviso</li>
-                    <li class="lavisos__vacio" th:if="${#lists.isEmpty(avisos)}">No tienes avisos nuevos.</li>
-                </ul>
-            </div>
+            <!-- Campana: los avisos salen como mensajes emergentes (los arma /js/interfaz.js con estos datos) -->
+            <button type="button" class="lbarra__campana" data-avisos-campana
+                th:attr="aria-label=${#lists.isEmpty(avisos)} ? 'Avisos' : 'Avisos: ' + ${#lists.size(avisos)}">
+                <i class="bi bi-bell"></i>
+                <span class="lbarra__punto" th:if="${!#lists.isEmpty(avisos)}"></span>
+            </button>
+            <ul hidden data-avisos>
+                <li th:each="aviso : ${avisos}"
+                    th:attr="data-tipo=${aviso.tipo}, data-titulo=${aviso.titulo}, data-detalle=${aviso.texto},
+                             data-enlace=${aviso.enlaceUrl}, data-texto-enlace=${aviso.enlaceTexto}"></li>
+            </ul>
 
             <span class="lbarra__sep"></span>
 

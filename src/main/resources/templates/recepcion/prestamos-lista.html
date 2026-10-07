@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Préstamos')}"></head>
+<body class="lector recepcion">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/recepcion :: menu('prestamosLista')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/recepcion :: barra('Préstamos')}"></header>
+
+        <main class="lcontenido">
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Consulta · Préstamos</p>
+                    <h1 class="ltitulo">Préstamos</h1>
+                    <p class="lsub">Todos los préstamos de la biblioteca. Busca por lector o por libro para saber quién tiene qué y cuándo debe devolverlo.</p>
+                </div>
+                <a class="boton boton--primario" th:href="@{/recepcion/prestamos}">
+                    Registrar préstamo <i class="bi bi-plus-lg"></i></a>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-book"></i></span>
+                    <span class="lstat__etiqueta">Préstamos abiertos</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.abiertos, 2)}">06</strong>
+                    <small>Libros que están con los lectores</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-exclamation-circle"></i></span>
+                    <span class="lstat__etiqueta">Vencidos</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.vencidos, 2)}">02</strong>
+                    <small th:text="${resumen.porVencer} + (${resumen.porVencer == 1} ? ' vence' : ' vencen') + ' en los próximos 2 días'">3 vencen en los próximos 2 días</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-arrow-return-left"></i></span>
+                    <span class="lstat__etiqueta">Devueltos hoy</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.devueltosHoy, 2)}">01</strong>
+                    <small>Devoluciones registradas hoy</small>
+                </article>
+            </section>
+
+            <div class="izona">
+                <!-- Búsqueda -->
+                <form class="rbuscar" th:action="@{/recepcion/prestamos/lista}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="filtro" th:value="${filtro}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}" autofocus
+                               placeholder="Buscar por lector (nombre, DNI, N° de lector) o por libro (título, código de barras)…"
+                               aria-label="Buscar préstamos">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}"
+                           th:href="@{/recepcion/prestamos/lista(filtro=${filtro})}">Limpiar</a>
+                    </div>
+                </form>
+
+                <!-- Filtros: conservan lo que se buscó -->
+                <nav class="ifiltros" aria-label="Filtrar préstamos">
+                    <a th:href="@{/recepcion/prestamos/lista(q=${q})}" th:classappend="${filtro == 'ABIERTOS'} ? 'activo'">Abiertos</a>
+                    <a th:href="@{/recepcion/prestamos/lista(q=${q}, filtro='VENCIDOS')}" th:classappend="${filtro == 'VENCIDOS'} ? 'activo'">Vencidos</a>
+                    <a th:href="@{/recepcion/prestamos/lista(q=${q}, filtro='POR_VENCER')}" th:classappend="${filtro == 'POR_VENCER'} ? 'activo'">Por vencer</a>
+                    <a th:href="@{/recepcion/prestamos/lista(q=${q}, filtro='DEVUELTOS')}" th:classappend="${filtro == 'DEVUELTOS'} ? 'activo'">Devueltos</a>
+                    <a th:href="@{/recepcion/prestamos/lista(q=${q}, filtro='TODOS')}" th:classappend="${filtro == 'TODOS'} ? 'activo'">Todos</a>
+                </nav>
+
+                <article class="lcard">
+                    <header class="lcard__cab lcard__cab--lista">
+                        <div>
+                            <p class="sobretitulo" th:text="${filtro == 'DEVUELTOS'} ? 'Los 100 más recientes' : 'Lo más urgente primero'">Lo más urgente primero</p>
+                            <h2 class="lcard__titulo lcard__titulo--grande">Préstamos</h2>
+                        </div>
+                        <span class="lcontador" th:text="${#lists.size(prestamos)} + (${#lists.size(prestamos)} == 1 ? ' préstamo' : ' préstamos')">6 préstamos</span>
+                    </header>
+
+                    <div class="mscroll" th:if="${!prestamos.isEmpty()}">
+                        <table class="mtabla">
+                            <thead>
+                            <tr><th>Libro</th><th>Lector</th><th>Prestado</th><th>Vence</th><th>Estado</th><th class="mnum">Multa</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${prestamos}">
+                                <td><strong th:text="${p.titulo}">Rayuela</strong>
+                                    <small th:text="'Ejemplar ' + ${p.codigoEjemplar}">Ejemplar BIB-000005</small></td>
+                                <td><strong th:text="${p.lector}">María González</strong>
+                                    <small th:text="${p.numeroLector} + ' · DNI ' + ${p.dni}">BN-2026-00010 · DNI 70123456</small></td>
+                                <td><span th:text="${p.prestamoTexto}">12 sep 2026</span>
+                                    <small th:if="${!p.atendidoPor.isEmpty()}"
+                                           th:text="(${p.abierto()} ? 'Entregó ' : 'Recibió ') + ${p.atendidoPor}">Entregó Ana Castillo</small></td>
+                                <td><span th:text="${p.limiteTexto}">3 oct 2026</span>
+                                    <small th:if="${!p.abierto()}" th:text="'Devuelto el ' + ${p.devolucionTexto}">Devuelto el 5 oct 2026</small></td>
+                                <td>
+                                    <span class="mbadge mbadge--aldia" th:if="${p.estado == 'EN_PLAZO'}"
+                                          th:text="'En plazo · ' + ${p.dias} + ' días'">En plazo · 12 días</span>
+                                    <span class="mbadge mbadge--aviso" th:if="${p.estado == 'POR_VENCER'}"
+                                          th:text="${p.dias == 0} ? 'Vence hoy' : (${p.dias == 1} ? 'Vence mañana' : 'Vence en ' + ${p.dias} + ' días')">Vence mañana</span>
+                                    <span class="mbadge mbadge--bloqueado" th:if="${p.estado == 'VENCIDO'}"
+                                          th:text="'Vencido · ' + ${p.dias} + (${p.dias == 1} ? ' día' : ' días')">Vencido · 2 días</span>
+                                    <span class="mbadge mbadge--gris" th:if="${p.estado == 'DEVUELTO'}"
+                                          th:text="${p.dias > 0} ? 'Devuelto · ' + ${p.dias} + (${p.dias == 1} ? ' día tarde' : ' días tarde') : 'Devuelto a tiempo'">Devuelto a tiempo</span>
+                                </td>
+                                <td class="mnum">
+                                    <strong th:if="${p.tieneMulta()}" th:text="'S/ ' + ${#numbers.formatDecimal(p.multa, 1, 2)}">S/ 8.00</strong>
+                                    <span th:unless="${p.tieneMulta()}">—</span>
+                                </td>
+                                <td class="mnum">
+                                    <!-- Devolver: lleva directo a la verificación de ese ejemplar (todavía no guarda nada) -->
+                                    <form th:if="${p.abierto()}" th:action="@{/recepcion/devoluciones/verificar}" method="post" style="margin:0; display:inline">
+                                        <input type="hidden" name="ejemplar" th:value="${p.codigoEjemplar}">
+                                        <button type="submit" class="boton boton--secundario rboton">Devolver <i class="bi bi-arrow-return-left"></i></button>
+                                    </form>
+                                    <a class="boton boton--secundario rboton" th:unless="${p.abierto()}"
+                                       th:href="@{/recepcion/lectores(ver=${p.lectorId})}">Ver lector <i class="bi bi-arrow-right"></i></a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="lvacio" th:if="${prestamos.isEmpty()}">
+                        <i class="bi bi-book"></i>
+                        <p th:text="${q != null and !q.isBlank()} ? 'No hay préstamos que coincidan con esa búsqueda en este filtro.' : 'No hay préstamos en este filtro.'">No hay préstamos en este filtro.</p>
+                        <a class="enlace-flecha" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/prestamos/lista(q=${q}, filtro='TODOS')}">Buscar en todos los préstamos <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </article>
+
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Para ver solo los préstamos de una persona, escribe su DNI o su N° de lector en el buscador.
+                    La multa de un préstamo vencido es lo acumulado hasta hoy (S/ 4 por día) y se cobra al devolver el libro.</p>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+</body>
+</html>

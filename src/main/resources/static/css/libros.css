@@ -1,0 +1,85 @@
+/* =====================================================================
+   REGISTRAR LIBRO: lista de autores con casillas  (pantalla /recepcion/libros)
+   Requiere ventanilla.css: icampo, icontrol, iayuda
+   ===================================================================== */
+
+/* Buscador encima de la lista */
+.ichecks__filtro {
+    margin-bottom: 8px;
+}
+
+/* La lista: dos columnas, con su propio scroll para no alargar la ventana */
+.ichecks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 18px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 10px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.ichecks label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 7px 4px;
+    border-radius: 4px;
+    font-size: calc(14px * var(--fs, 1));
+    font-weight: 400;
+    color: var(--texto);
+    cursor: pointer;
+}
+
+.ichecks label:hover {
+    background: var(--gris-bg);
+}
+
+.ichecks input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--navy);
+}
+
+/* Autores que no se pueden marcar porque se eligió «Autor Anónimo» */
+.ichecks label:has(input:disabled) {
+    color: var(--suave);
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.ichecks__vacio {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 8px 4px;
+    font-size: calc(13px * var(--fs, 1));
+    color: var(--suave);
+}
+
+/* "¿Falta alguno?" */
+.icampo__extra {
+    display: block;
+    margin-top: 14px;
+}
+
+/* Nombre de la editorial nueva, debajo del selector */
+.icontrol--debajo {
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .ichecks {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* El atributo hidden debe ganar a los display de arriba (buscador de autores y editorial nueva) */
+.ichecks label[hidden],
+.ichecks__vacio[hidden],
+.icontrol[hidden] {
+    display: none;
+}

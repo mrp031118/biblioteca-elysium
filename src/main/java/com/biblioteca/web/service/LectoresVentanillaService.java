@@ -16,6 +16,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.biblioteca.web.dto.DetalleLectorConsultaDto;
 import com.biblioteca.web.dto.LectorConsultaDto;
 import com.biblioteca.web.dto.PrestamoConsultaDto;
 import com.biblioteca.web.dto.ReservaConsultaDto;
@@ -65,7 +66,7 @@ public class LectoresVentanillaService {
                 (int) todos.stream().filter(LectorConsultaDto::tieneDeuda).count());
     }
 
-    /** q busca en nombre, DNI, N° de lector y correo. estado: ACTIVO | BLOQUEADOS | INACTIVO | null (todos). */
+    /** q busca en nombre, DNI, N° de lector y correo. estado: ACTIVOS | BLOQUEADOS | CON_MULTA | INACTIVO | null (todos). */
     public List<LectorConsultaDto> lectores(String q, String estado) {
         String texto = CatalogoService.normalizar(q);
 
@@ -91,16 +92,25 @@ public class LectoresVentanillaService {
                 .map(u -> aDto(u, prestamosDe.getOrDefault(u.getId(), List.of()),
                         reservasDe.getOrDefault(u.getId(), List.of()),
                         multaPendienteDe.getOrDefault(u.getId(), BigDecimal.ZERO), prestamosConMulta))
-                .filter(l -> estado == null || estado.isBlank()
-                        || ("BLOQUEADOS".equals(estado) ? l.bloqueado() : l.estado().equals(estado)))
+                .filter(l -> estado == null || estado.isBlank() || switch (estado) {
+                    case "ACTIVOS", "ACTIVO" -> "ACTIVO".equals(l.estado());
+                    case "BLOQUEADOS" -> l.bloqueado();
+                    case "CON_MULTA" -> l.tieneDeuda();
+                    default -> l.estado().equals(estado);
+                })
                 .filter(l -> texto.isEmpty() || CatalogoService.normalizar(
                         l.nombre() + " " + l.dni() + " " + l.numeroLector() + " " + l.correo()).contains(texto))
                 .sorted(Comparator.comparing(l -> CatalogoService.normalizar(l.nombre())))
                 .toList();
     }
 
-    public Optional<LectorConsultaDto> detalle(Long id) {
-        return lectores(null, null).stream().filter(l -> l.id().equals(id)).findFirst();
+    /**
+     * La ficha de un lector para la ventana emergente: sus datos, sus préstamos abiertos y sus reservas en curso.
+     * Devuelve DetalleLectorConsultaDto porque es lo que lee la plantilla (detalle.lector, detalle.prestamos, detalle.reservas).
+     */
+    public Optional<DetalleLectorConsultaDto> detalle(Long id) {
+        return lectores(null, null).stream().filter(l -> l.id().equals(id)).findFirst()
+                .map(l -> new DetalleLectorConsultaDto(l, l.prestamos(), l.reservas()));
     }
 
     // ------------------------------------------------------------------ helpers

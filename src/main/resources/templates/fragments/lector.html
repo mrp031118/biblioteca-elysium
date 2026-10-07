@@ -99,18 +99,15 @@
                     2026</span></span>
 
             <!-- Avisos -->
-            <div class="dropdown">
-                <button type="button" class="lbarra__campana" data-bs-toggle="dropdown" aria-expanded="false"
-                    aria-label="Avisos">
-                    <i class="bi bi-bell"></i>
-                    <span class="lbarra__punto" th:if="${!#lists.isEmpty(avisos)}"></span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end lmenu-desplegable lavisos">
-                    <li class="lavisos__titulo">Avisos</li>
-                    <li class="lavisos__item" th:each="aviso : ${avisos}" th:text="${aviso}">Aviso</li>
-                    <li class="lavisos__vacio" th:if="${#lists.isEmpty(avisos)}">No tienes avisos nuevos.</li>
-                </ul>
-            </div>
+            <!-- Campana: los avisos salen como mensajes emergentes (los arma /js/interfaz.js con estos datos) -->
+            <button type="button" class="lbarra__campana" data-avisos-campana
+                th:attr="aria-label=${#lists.isEmpty(avisos)} ? 'Avisos' : 'Avisos: ' + ${#lists.size(avisos)}">
+                <i class="bi bi-bell"></i>
+                <span class="lbarra__punto" th:if="${!#lists.isEmpty(avisos)}"></span>
+            </button>
+            <ul hidden data-avisos>
+                <li th:each="aviso : ${avisos}" th:attr="data-titulo=${aviso}"></li>
+            </ul>
 
             <span class="lbarra__sep"></span>
 

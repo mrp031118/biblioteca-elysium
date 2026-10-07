@@ -3,6 +3,7 @@
 <head th:replace="~{fragments/head :: head('Explorar catálogo')}"></head>
 <body class="lector">
 <link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/portada.css}">
 
 <div class="lector-app">
 
@@ -59,7 +60,7 @@
                      th:attr="data-id=${libro.id}, data-titulo=${libro.titulo}, data-autor=${libro.autor},
                               data-categoria=${libro.categoria}, data-anio=${libro.anio},
                               data-disponibles=${libro.disponibles}, data-total=${totales.get(libro.id)},
-                              data-portada=${libro.portada}, data-fav=${favIds.contains(libro.id)}">
+                              data-portada=${libro.portada}, data-imagen=${libro.imagen}, data-fav=${favIds.contains(libro.id)}">
                     <th:block th:replace="~{fragments/tarjeta-libro :: tarjeta(${libro})}"></th:block>
 
                     <form th:action="@{/lector/favoritos/{id}/alternar(id=${libro.id})}" method="post">
@@ -100,7 +101,10 @@
                     <span class="portada__titulo" id="mPortadaTitulo"></span>
                     <span class="portada__linea"></span>
                     <span class="portada__autor" id="mPortadaAutor"></span>
+                    <!-- Foto real de la portada: aparece al pasar el cursor por encima del libro -->
+                    <img class="portada__foto" id="mPortadaFoto" alt="" hidden>
                 </div>
+                <p class="lmodal__pista" id="mPortadaPista" hidden><i class="bi bi-hand-index"></i> Pasa el cursor para ver la portada</p>
             </div>
 
             <div class="lmodal__datos">
@@ -152,7 +156,9 @@
         var disp = parseInt(d.disponibles, 10);
         var total = parseInt(d.total, 10);
 
-        document.getElementById('mPortada').className = 'portada portada--' + d.portada;
+        var portada = document.getElementById('mPortada');
+        portada.className = 'portada portada--' + d.portada;
+        mostrarFoto(portada, d.imagen, d.titulo);
         texto('mPortadaTitulo', d.titulo);
         texto('mPortadaAutor', d.autor);
         texto('mMeta', parseInt(d.anio, 10) > 0 ? d.categoria + ' · ' + d.anio : d.categoria);
@@ -174,13 +180,40 @@
         texto('mGuardarTexto', fav ? 'Guardado' : 'Guardar');
         document.getElementById('mGuardarIcono').className = fav ? 'bi bi-heart-fill lmodal__fav' : 'bi bi-heart';
 
+        // \d+ (y no 0): así la dirección también se corrige al abrir un segundo libro sin recargar la página
         document.getElementById('mFormReservar').action =
-            document.getElementById('mFormReservar').action.replace(/\/0\/reservar/, '/' + d.id + '/reservar');
+            document.getElementById('mFormReservar').action.replace(/\/\d+\/reservar/, '/' + d.id + '/reservar');
         document.getElementById('mFormGuardar').action =
-            document.getElementById('mFormGuardar').action.replace(/\/0\/alternar/, '/' + d.id + '/alternar');
+            document.getElementById('mFormGuardar').action.replace(/\/\d+\/alternar/, '/' + d.id + '/alternar');
 
         modal.show();
     }
+
+    /* Foto real de la portada. Solo se activa si la imagen existe y carga bien;
+       si no, queda la tapa dibujada de siempre. */
+    function mostrarFoto(portada, url, titulo) {
+        var foto = document.getElementById('mPortadaFoto');
+        var pista = document.getElementById('mPortadaPista');
+        foto.hidden = true;
+        pista.hidden = true;
+        foto.onload = foto.onerror = null;
+        foto.removeAttribute('src');
+        if (!url) { return; }
+
+        foto.onload = function () {
+            foto.alt = 'Portada de ' + titulo;
+            foto.hidden = false;
+            pista.hidden = false;
+            portada.classList.add('portada--con-foto');
+        };
+        foto.onerror = function () { foto.hidden = true; };
+        foto.src = url;
+    }
+
+    // En pantallas táctiles no existe "pasar el cursor": un toque muestra u oculta la foto
+    document.getElementById('mPortada').addEventListener('click', function () {
+        if (this.classList.contains('portada--con-foto')) { this.classList.toggle('portada--ver-foto'); }
+    });
 
     document.querySelectorAll('.lfav .tarjeta__ver').forEach(function (flecha) {
         flecha.addEventListener('click', function (e) {
@@ -188,6 +221,17 @@
             abrir(flecha.closest('.lfav'));
         });
     });
+
+    // Si se llegó con ?libro=ID (desde el catálogo público o desde Favoritos), se abre ese libro
+    var pedido = new URLSearchParams(window.location.search).get('libro');
+    if (pedido) {
+        var tarjeta = document.querySelector('.lfav[data-id="' + pedido.replace(/[^0-9]/g, '') + '"]');
+        if (tarjeta) { abrir(tarjeta); }
+        var url = new URL(window.location.href);
+        url.searchParams.delete('libro');
+        url.searchParams.delete('continue');
+        window.history.replaceState({}, '', url);
+    }
 })();
 </script>
 </body>

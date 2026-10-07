@@ -19,17 +19,14 @@
                 <i class="bi bi-check-circle"></i>
                 <p th:text="${mensaje}">Ejemplar registrado.</p>
             </div>
-            <div class="lalerta lalerta--error" th:if="${error != null}">
-                <i class="bi bi-exclamation-triangle"></i>
-                <p th:text="${error}">No se pudo registrar el ejemplar.</p>
-            </div>
-
             <section class="lcabecera">
                 <div>
                     <p class="sobretitulo">Inventario · Ejemplares</p>
                     <h1 class="ltitulo">Ejemplares</h1>
                     <p class="lsub">Cada copia física lleva su propio código de barras y su estantería. Queda registrado quién la ingresó.</p>
                 </div>
+                <button type="button" class="boton boton--primario" data-bs-toggle="modal" data-bs-target="#modalEjemplar">
+                    Registrar ejemplar <i class="bi bi-plus-lg"></i></button>
             </section>
 
             <!-- Resumen -->
@@ -54,124 +51,134 @@
                 </article>
             </section>
 
-            <div class="vgrid ivgrid">
+            <!-- ===================== Lista de ejemplares ===================== -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Últimos ingresos primero</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Copias registradas</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(ejemplares)} + (${#lists.size(ejemplares)} == 1 ? ' ejemplar' : ' ejemplares')">7 ejemplares</span>
+                </header>
 
-                <!-- ===================== Lista de ejemplares ===================== -->
-                <div class="vcolumna">
-                    <article class="lcard">
-                        <header class="lcard__cab lcard__cab--lista">
-                            <div>
-                                <p class="sobretitulo">Últimos ingresos primero</p>
-                                <h2 class="lcard__titulo lcard__titulo--grande">Copias registradas</h2>
-                            </div>
-                            <span class="lcontador" th:text="${#lists.size(ejemplares)} + (${#lists.size(ejemplares)} == 1 ? ' ejemplar' : ' ejemplares')">7 ejemplares</span>
-                        </header>
+                <form class="rbuscar" style="margin-top:20px" th:action="@{/recepcion/ejemplares}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="estado" th:if="${estado != null}" th:value="${estado}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}"
+                               placeholder="Buscar por código, título o autor…" aria-label="Buscar ejemplares">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/ejemplares}">Limpiar</a>
+                    </div>
+                </form>
 
-                        <form class="rbuscar" style="margin-top:20px" th:action="@{/recepcion/ejemplares}" method="get" role="search" autocomplete="off">
-                            <input type="hidden" name="estado" th:if="${estado != null}" th:value="${estado}">
-                            <div class="vcampo__caja">
-                                <i class="bi bi-search"></i>
-                                <input type="search" name="q" th:value="${q}"
-                                       placeholder="Buscar por código, título o autor…" aria-label="Buscar ejemplares">
-                                <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/ejemplares}">Limpiar</a>
-                            </div>
-                        </form>
+                <nav class="ifiltros" aria-label="Filtrar por estado">
+                    <a th:href="@{/recepcion/ejemplares}" th:classappend="${estado == null} ? 'activo'">Todos</a>
+                    <a th:href="@{/recepcion/ejemplares(estado='DISPONIBLE')}" th:classappend="${estado == 'DISPONIBLE'} ? 'activo'">Disponibles</a>
+                    <a th:href="@{/recepcion/ejemplares(estado='PRESTADO')}" th:classappend="${estado == 'PRESTADO'} ? 'activo'">Prestados</a>
+                    <a th:href="@{/recepcion/ejemplares(estado='DANADO')}" th:classappend="${estado == 'DANADO'} ? 'activo'">Dañados</a>
+                </nav>
 
-                        <nav class="ifiltros" aria-label="Filtrar por estado">
-                            <a th:href="@{/recepcion/ejemplares}" th:classappend="${estado == null} ? 'activo'">Todos</a>
-                            <a th:href="@{/recepcion/ejemplares(estado='DISPONIBLE')}" th:classappend="${estado == 'DISPONIBLE'} ? 'activo'">Disponibles</a>
-                            <a th:href="@{/recepcion/ejemplares(estado='PRESTADO')}" th:classappend="${estado == 'PRESTADO'} ? 'activo'">Prestados</a>
-                            <a th:href="@{/recepcion/ejemplares(estado='DANADO')}" th:classappend="${estado == 'DANADO'} ? 'activo'">Dañados</a>
-                        </nav>
-
-                        <div class="mscroll" th:if="${!ejemplares.isEmpty()}">
-                            <table class="mtabla">
-                                <thead>
-                                <tr><th>Código</th><th>Libro</th><th>Ubicación</th><th>Estado</th><th>Ingresó</th></tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="e : ${ejemplares}">
-                                    <td><strong th:text="${e.codigo}">LB-0412</strong></td>
-                                    <td><strong th:text="${e.libro}">La ciudad y los perros</strong>
-                                        <small th:text="${e.autores}">Mario Vargas Llosa</small></td>
-                                    <td th:text="${e.ubicacion}">A-1 · Literatura</td>
-                                    <td>
-                                        <span class="mbadge mbadge--aldia" th:if="${e.estado == 'DISPONIBLE'}">Disponible</span>
-                                        <span class="mbadge mbadge--info" th:if="${e.estado == 'PRESTADO'}">Prestado</span>
-                                        <span class="mbadge mbadge--bloqueado" th:if="${e.estado == 'DANADO'}">Dañado</span>
-                                    </td>
-                                    <td><span th:text="${e.registradoPor}">Recepción</span>
-                                        <small th:text="${e.ingresoTexto}">1 oct 2026, 10:15</small></td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="lvacio" th:if="${ejemplares.isEmpty()}">
-                            <i class="bi bi-upc-scan"></i>
-                            <p>No hay ejemplares con esa búsqueda.</p>
-                        </div>
-                    </article>
+                <div class="mscroll" th:if="${!ejemplares.isEmpty()}">
+                    <table class="mtabla">
+                        <thead>
+                        <tr><th>Código</th><th>Libro</th><th>Ubicación</th><th>Estado</th><th>Ingresó</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e : ${ejemplares}">
+                            <td><strong th:text="${e.codigo}">LB-0412</strong></td>
+                            <td><strong th:text="${e.libro}">La ciudad y los perros</strong>
+                                <small th:text="${e.autores}">Mario Vargas Llosa</small></td>
+                            <td th:text="${e.ubicacion}">A-1 · Literatura</td>
+                            <td>
+                                <span class="mbadge mbadge--aldia" th:if="${e.estado == 'DISPONIBLE'}">Disponible</span>
+                                <span class="mbadge mbadge--info" th:if="${e.estado == 'PRESTADO'}">Prestado</span>
+                                <span class="mbadge mbadge--bloqueado" th:if="${e.estado == 'DANADO'}">Dañado</span>
+                            </td>
+                            <td><span th:text="${e.registradoPor}">Recepción</span>
+                                <small th:text="${e.ingresoTexto}">1 oct 2026, 10:15</small></td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
 
-                <!-- ===================== Registrar ejemplar ===================== -->
-                <div class="vlateral">
-                    <article class="lcard">
-                        <header class="lcard__cab">
-                            <div>
-                                <p class="sobretitulo">Alta de ejemplar</p>
-                                <h2 class="lcard__titulo lcard__titulo--grande">Registrar ejemplar</h2>
-                            </div>
-                        </header>
-
-                        <form th:action="@{/recepcion/ejemplares}" method="post" autocomplete="off">
-
-                            <div class="icampo">
-                                <label for="libroId">Libro (solo físicos)</label>
-                                <select class="icontrol" id="libroId" name="libroId" required>
-                                    <option value="" th:selected="${libroElegido == null}" disabled>Elige el libro…</option>
-                                    <option th:each="l : ${librosFisicos}" th:value="${l.id}"
-                                            th:selected="${libroElegido != null and libroElegido == l.id}"
-                                            th:text="${l.titulo} + ' — ' + ${l.autores}">La ciudad y los perros — Mario Vargas Llosa</option>
-                                </select>
-                                <p class="iayuda">¿No está? Primero regístralo en <a th:href="@{/recepcion/libros}">Libros</a>.</p>
-                            </div>
-
-                            <div class="icampo">
-                                <label for="codigo">Código de barras de la copia</label>
-                                <div class="icampo__fila">
-                                    <input class="icontrol" type="text" id="codigo" name="codigo" th:value="${codigoIntentado}"
-                                           maxlength="30" required autofocus placeholder="Escanea o escribe, ej. LB-0420">
-                                    <button type="button" class="vcampo__camara" data-escanear="codigo" hidden>
-                                        <i class="bi bi-camera"></i> <span>Escanear</span></button>
-                                </div>
-                                <p class="iayuda">Cada copia tiene un código propio y distinto al de las demás copias del mismo libro.</p>
-                            </div>
-
-                            <div class="icampo">
-                                <label for="ubicacionId">Estantería</label>
-                                <select class="icontrol" id="ubicacionId" name="ubicacionId" required>
-                                    <option value="" th:selected="${ubicacionElegida == null}" disabled>Elige dónde se guardará…</option>
-                                    <option th:each="u : ${ubicaciones}" th:value="${u.id}"
-                                            th:selected="${ubicacionElegida != null and ubicacionElegida == u.id}"
-                                            th:text="${u.texto()}">A-1 · Literatura</option>
-                                </select>
-                            </div>
-
-                            <div class="vnota">
-                                <i class="bi bi-person-check"></i>
-                                <span>Quedará registrado a tu nombre, con la fecha y hora de ahora.</span>
-                            </div>
-
-                            <button type="submit" class="boton boton--primario ienvio" style="margin-top:0">
-                                Registrar ejemplar <i class="bi bi-check2"></i></button>
-                            <p class="iayuda">Tras guardar, el libro y la estantería se quedan elegidos para que registres la siguiente copia más rápido.</p>
-                        </form>
-                    </article>
+                <div class="lvacio" th:if="${ejemplares.isEmpty()}">
+                    <i class="bi bi-upc-scan"></i>
+                    <p>No hay ejemplares con esa búsqueda.</p>
                 </div>
-            </div>
+            </article>
 
         </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: registrar ejemplar ===================== -->
+<!-- Si el servidor devolvió un error, se vuelve a abrir sola con lo que se había escrito -->
+<div class="modal fade vmodal" id="modalEjemplar" tabindex="-1" aria-labelledby="modalEjemplarTitulo" aria-hidden="true"
+     th:attr="data-abrir=${error != null}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Alta de ejemplar</p>
+                    <h2 class="lcard__titulo" id="modalEjemplarTitulo">Registrar ejemplar</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="lalerta lalerta--error" style="margin-top:20px" th:if="${error != null}">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <p th:text="${error}">No se pudo registrar el ejemplar.</p>
+                </div>
+
+                <form id="formEjemplar" th:action="@{/recepcion/ejemplares}" method="post" autocomplete="off"
+                      onsubmit="document.getElementById('botonEjemplar').disabled = true;">
+
+                    <div class="icampo">
+                        <label for="libroId">Libro (solo físicos)</label>
+                        <select class="icontrol" id="libroId" name="libroId" required>
+                            <option value="" th:selected="${libroElegido == null}" disabled>Elige el libro…</option>
+                            <option th:each="l : ${librosFisicos}" th:value="${l.id}"
+                                    th:selected="${libroElegido != null and libroElegido == l.id}"
+                                    th:text="${l.titulo} + ' — ' + ${l.autores}">La ciudad y los perros — Mario Vargas Llosa</option>
+                        </select>
+                        <p class="iayuda">¿No está? Primero regístralo en <a th:href="@{/recepcion/libros}">Libros</a>.</p>
+                    </div>
+
+                    <div class="icampo">
+                        <label for="codigo">Código de barras de la copia</label>
+                        <div class="icampo__fila">
+                            <input class="icontrol" type="text" id="codigo" name="codigo" th:value="${codigoIntentado}"
+                                   maxlength="30" required placeholder="Escanea o escribe, ej. BIB-000013">
+                            <button type="button" class="vcampo__camara" data-escanear="codigo" hidden>
+                                <i class="bi bi-camera"></i> <span>Escanear</span></button>
+                        </div>
+                        <p class="iayuda">Cada copia tiene un código propio y distinto al de las demás copias del mismo libro.</p>
+                    </div>
+
+                    <div class="icampo">
+                        <label for="ubicacionId">Estantería</label>
+                        <select class="icontrol" id="ubicacionId" name="ubicacionId" required>
+                            <option value="" th:selected="${ubicacionElegida == null}" disabled>Elige dónde se guardará…</option>
+                            <option th:each="u : ${ubicaciones}" th:value="${u.id}"
+                                    th:selected="${ubicacionElegida != null and ubicacionElegida == u.id}"
+                                    th:text="${u.texto()}">A-1 · Literatura</option>
+                        </select>
+                    </div>
+
+                    <div class="vnota">
+                        <i class="bi bi-person-check"></i>
+                        <span>Quedará registrado a tu nombre, con la fecha y hora de ahora.</span>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formEjemplar" id="botonEjemplar" class="boton boton--primario">
+                    Registrar ejemplar <i class="bi bi-check2"></i></button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -197,5 +204,22 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script th:src="@{/js/lector.js}"></script>
 <script th:src="@{/js/ventanilla.js}"></script>
+<script>
+    (function () {
+        var ventana = document.getElementById('modalEjemplar');
+        if (!ventana || !window.bootstrap) return;
+
+        // Al abrirse, el cursor queda listo: en el código si ya hay libro elegido; si no, en el libro
+        ventana.addEventListener('shown.bs.modal', function () {
+            var libro = document.getElementById('libroId');
+            (libro.value ? document.getElementById('codigo') : libro).focus();
+        });
+
+        // Si el servidor devolvió un error, la ventana se vuelve a abrir sola
+        if (ventana.getAttribute('data-abrir') === 'true') {
+            bootstrap.Modal.getOrCreateInstance(ventana).show();
+        }
+    })();
+</script>
 </body>
 </html>

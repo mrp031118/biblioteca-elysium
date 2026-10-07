@@ -1,6 +1,7 @@
 package com.biblioteca.web.security;
 
 import java.io.IOException;
+import java.net.URI;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +14,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -64,10 +67,35 @@ public class SeguridadConfig {
         return http.build();
     }
 
-    /** Cada rol entra a su espacio. */
+    /**
+     * Cada rol entra a su espacio. Si antes del login quiso abrir una página de ese mismo espacio
+     * (por ejemplo, un libro del catálogo: /lector/catalogo?libro=6), se le lleva a esa página.
+     */
     private void alInicioDelRol(HttpServletRequest req, HttpServletResponse res, Authentication auth)
             throws IOException {
-        res.sendRedirect(req.getContextPath() + RutasPorRol.inicio(auth));
+        String inicio = req.getContextPath() + RutasPorRol.inicio(auth);
+
+        HttpSessionRequestCache memoria = new HttpSessionRequestCache();
+        SavedRequest pendiente = memoria.getRequest(req, res);          // la página que pidió antes de iniciar sesión
+        if (pendiente != null) {
+            memoria.removeRequest(req, res);
+            String destino = pendiente.getRedirectUrl();
+            if (esDeSuEspacio(destino, inicio)) {
+                res.sendRedirect(destino);
+                return;
+            }
+        }
+        res.sendRedirect(inicio);
+    }
+
+    /** Solo se vuelve a páginas del propio espacio: un lector nunca es enviado a /recepcion ni a otro sitio. */
+    private static boolean esDeSuEspacio(String destino, String inicio) {
+        try {
+            String ruta = URI.create(destino).getPath();
+            return ruta != null && (ruta.equals(inicio) || ruta.startsWith(inicio + "/"));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** Cuenta INACTIVA o credenciales incorrectas (mensajes distintos en el login). */

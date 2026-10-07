@@ -8,7 +8,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -207,47 +209,95 @@ public class RecepcionService {
         return dias == 1 ? "Ayer" : "Hace " + dias + " días";
     }
 
-    /** Avisos de la campana y del panel. Solo aparece el aviso si hay algo que atender. */
+    /**
+     * Avisos de la campana y del panel. Solo aparece el aviso si hay algo que atender,
+     * y cada uno dice A QUIÉN se refiere (lector y libro), no solo cuántos son.
+     */
     public List<AvisoVentanillaDto> avisos() {
         LocalDate hoy = LocalDate.now();
         List<AvisoVentanillaDto> avisos = new ArrayList<>();
 
-        long porRecoger = reservas.countByEstado(Reserva.Estado.DISPONIBLE);
-        if (porRecoger > 0) {
+        // 1) Libros apartados que esperan a su lector (reserva DISPONIBLE, 24 h para recoger)
+        List<Reserva> porRecoger = reservas.findConTodoByEstado(Reserva.Estado.DISPONIBLE);
+        if (!porRecoger.isEmpty()) {
             avisos.add(new AvisoVentanillaDto("RESERVA",
-                    porRecoger == 1 ? "1 reserva pendiente de recojo" : porRecoger + " reservas pendientes de recojo",
-                    "Hay libros apartados: cada lector tiene 24 horas para recoger el suyo.",
+                    porRecoger.size() == 1 ? "1 reserva pendiente de recojo" : porRecoger.size() + " reservas pendientes de recojo",
+                    "Apartado: " + resumir(porRecoger.stream()
+                            .sorted(Comparator.comparing(Reserva::getFechaVence, Comparator.nullsLast(Comparator.naturalOrder())))
+                            .map(r -> "«" + r.getLibro().getTitulo() + "» para " + VentanillaApoyo.nombre(r.getUsuario()))
+                            .toList()) + ". Cada lector tiene 24 horas para recoger el suyo.",
                     "Gestionar reservas", "/recepcion/reservas"));
         }
 
-        long vencidos = prestamos.countByEstadoInAndFechaLimiteBefore(ABIERTO, hoy);
-        if (vencidos > 0) {
-            // fecha límite hasta hace 3 días = ya cumplieron 3 días de retraso o más
-            long paraBloqueo = prestamos.countByEstadoInAndFechaLimiteBefore(ABIERTO, hoy.minusDays(DIAS_BLOQUEO - 1));
+        // Todos los préstamos sin devolver, del más atrasado al que vence más tarde
+        List<Prestamo> abiertos = prestamos.findParaListaByEstadoIn(ABIERTO).stream()
+                .sorted(Comparator.comparing(Prestamo::getFechaLimite)).toList();
+
+        // 2) Vencidos sin devolver
+        List<Prestamo> vencidos = abiertos.stream().filter(p -> p.getFechaLimite().isBefore(hoy)).toList();
+        if (!vencidos.isEmpty()) {
+            boolean hayBloqueo = vencidos.stream().anyMatch(p -> VentanillaApoyo.diasRetraso(p) >= DIAS_BLOQUEO);
             avisos.add(new AvisoVentanillaDto("BLOQUEO",
-                    vencidos == 1 ? "1 préstamo vencido sin devolver" : vencidos + " préstamos vencidos sin devolver",
-                    paraBloqueo > 0
-                            ? paraBloqueo + " ya " + (paraBloqueo == 1 ? "tiene" : "tienen") + " 3 días de retraso o más: al devolverse, la cuenta del lector queda bloqueada."
-                            : "Ninguno llega todavía a los 3 días de retraso que bloquean la cuenta.",
-                    "Registrar devolución", "/recepcion/devoluciones"));
+                    vencidos.size() == 1 ? "1 préstamo vencido sin devolver" : vencidos.size() + " préstamos vencidos sin devolver",
+                    resumir(vencidos.stream().map(p -> {
+                        int dias = VentanillaApoyo.diasRetraso(p);
+                        return VentanillaApoyo.nombre(p.getUsuario()) + " tiene «" + p.getEjemplar().getLibro().getTitulo()
+                                + "» con " + dias + (dias == 1 ? " día" : " días") + " de retraso";
+                    }).toList()) + "."
+                            + (hayBloqueo ? " Con 3 días o más de retraso la cuenta del lector queda bloqueada."
+                                          : " Ninguno llega todavía a los 3 días que bloquean la cuenta."),
+                    "Ver préstamos vencidos", "/recepcion/prestamos/lista?filtro=VENCIDOS"));
         }
 
-        List<Multa> pendientes = multas.findByEstado(Multa.Estado.PENDIENTE);
+        // 3) Multas por cobrar (de libros ya devueltos), agrupadas por lector
+        List<Multa> pendientes = multas.findConLectorByEstado(Multa.Estado.PENDIENTE);
         if (!pendientes.isEmpty()) {
+            Map<Long, String> nombreDe = new LinkedHashMap<>();
+            Map<Long, BigDecimal> debeDe = new LinkedHashMap<>();
+            for (Multa m : pendientes) {
+                Usuario u = m.getPrestamo().getUsuario();
+                nombreDe.putIfAbsent(u.getId(), VentanillaApoyo.nombre(u));
+                debeDe.merge(u.getId(), m.getMonto(), BigDecimal::add);
+            }
             BigDecimal suma = pendientes.stream().map(Multa::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
             avisos.add(new AvisoVentanillaDto("MULTAS",
                     pendientes.size() == 1 ? "1 multa por cobrar" : pendientes.size() + " multas por cobrar",
-                    "Suman S/ " + suma.setScale(2).toPlainString() + " entre todos los lectores.",
+                    resumir(debeDe.entrySet().stream()
+                            .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed())
+                            .map(e -> nombreDe.get(e.getKey()) + " debe S/ " + e.getValue().setScale(2).toPlainString())
+                            .toList()) + ". En total: S/ " + suma.setScale(2).toPlainString() + ".",
                     "Cobrar multas", "/recepcion/multas"));
         }
 
-        long proximas = prestamos.countByEstadoInAndFechaLimiteBetween(ABIERTO, hoy, hoy.plusDays(2));
-        if (proximas > 0) {
+        // 4) Devoluciones de los próximos 2 días
+        List<Prestamo> proximas = abiertos.stream()
+                .filter(p -> !p.getFechaLimite().isBefore(hoy) && !p.getFechaLimite().isAfter(hoy.plusDays(2))).toList();
+        if (!proximas.isEmpty()) {
             avisos.add(new AvisoVentanillaDto("DEVOLUCIONES",
-                    proximas == 1 ? "1 devolución próxima" : proximas + " devoluciones próximas",
-                    "Préstamos con fecha de devolución en las próximas 48 horas.", null, null));
+                    proximas.size() == 1 ? "1 devolución próxima" : proximas.size() + " devoluciones próximas",
+                    resumir(proximas.stream().map(p -> VentanillaApoyo.nombre(p.getUsuario()) + " debe devolver «"
+                            + p.getEjemplar().getLibro().getTitulo() + "» " + cuando(p.getFechaLimite(), hoy)).toList()) + ".",
+                    "Ver préstamos por vencer", "/recepcion/prestamos/lista?filtro=POR_VENCER"));
         }
         return avisos;
+    }
+
+    /** Une hasta 3 frases con punto y coma; si hay más, termina con "y N más". */
+    private static String resumir(List<String> frases) {
+        int max = 3;
+        String texto = String.join("; ", frases.subList(0, Math.min(max, frases.size())));
+        return frases.size() > max ? texto + "; y " + (frases.size() - max) + " más" : texto;
+    }
+
+    /** "hoy", "mañana" o "el 9 oct". */
+    private static String cuando(LocalDate fecha, LocalDate hoy) {
+        if (fecha.equals(hoy)) {
+            return "hoy";
+        }
+        if (fecha.equals(hoy.plusDays(1))) {
+            return "mañana";
+        }
+        return "el " + fecha.format(DateTimeFormatter.ofPattern("d MMM", ES)).replace(".", "");
     }
 
     // --------------------------------------------------------------- textos

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Fuera de turno')}"></head>
+<body>
+
+<div th:replace="~{fragments/header :: cabecera('inicio')}"></div>
+
+<main class="catalogo">
+    <div class="contenedor">
+        <div class="vacio">
+            <i class="bi bi-clock-history"></i>
+            <h2>Estás fuera de tu turno</h2>
+            <p>La ventanilla solo se puede usar dentro del horario que te asignó el Administrador.
+                Por ahora no puedes registrar préstamos, devoluciones, cobros ni cambios en el inventario.</p>
+
+            <!-- Con turnos asignados: cuándo empieza el siguiente -->
+            <p th:if="${estado.tieneTurnos}">
+                Tu próximo turno empieza <strong th:text="${estado.proximoTexto}">mañana, jueves, de 08:00 a 14:00</strong>.
+            </p>
+            <!-- Sin turnos asignados -->
+            <p th:unless="${estado.tieneTurnos}">
+                <strong>Todavía no tienes ningún turno asignado.</strong> Pide al Administrador que te asigne uno.
+            </p>
+
+            <p><small>Ahora es <span th:text="${ahora}">miércoles 7 de octubre, 21:40</span>.</small></p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:8px">
+                <a class="boton boton--secundario" th:if="${esLector}" th:href="@{/lector}">Ir a mi espacio de lector</a>
+                <a class="boton boton--secundario" th:href="@{/}">Ir al inicio</a>
+                <!-- Cerrar sesión va por POST: th:action agrega solo el token CSRF -->
+                <form th:action="@{/logout}" method="post" style="margin:0">
+                    <button type="submit" class="boton boton--primario">Cerrar sesión <i class="bi bi-box-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: pie}"></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+</html>

@@ -3,9 +3,11 @@ package com.biblioteca.web.service;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +48,6 @@ public class InventarioVentanillaService {
     private static final Locale ES = Locale.forLanguageTag("es-PE");
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", ES);
     private static final Pattern CODIGO = Pattern.compile("^[A-Z0-9-]{3,30}$");
-    private static final String ANONIMO = "Autor Anónimo";
     private static final int TONOS = 6;                   // colores de tapa de ventanilla.css: icover--1 ... icover--6
 
     public record Resultado(boolean ok, String mensaje, LibroRecepcionDto libro) {
@@ -118,9 +119,23 @@ public class InventarioVentanillaService {
                 .toList();
     }
 
-    /** Editoriales ya registradas, para sugerirlas en el formulario. */
-    public List<String> editoriales() {
-        return editoriales.findAllByOrderByNombreAsc().stream().map(Editorial::getNombre).toList();
+    /** Una opción de las listas del formulario (editorial o autor). anonimo solo aplica a los autores. */
+    public record Opcion(Long id, String nombre, boolean anonimo) {
+    }
+
+    /** Editoriales registradas en la base (tabla editorial), para el selector del formulario. */
+    public List<Opcion> editoriales() {
+        return editoriales.findAllByOrderByNombreAsc().stream()
+                .map(e -> new Opcion(e.getId(), e.getNombre(), false)).toList();
+    }
+
+    /** Autores registrados en la base (tabla autor): primero «Autor Anónimo», luego por orden alfabético. */
+    public List<Opcion> autores() {
+        return autores.findAll().stream()
+                .map(a -> new Opcion(a.getId(), a.getNombre(), a.isEsAnonimo()))
+                .sorted(Comparator.comparing((Opcion o) -> !o.anonimo())
+                        .thenComparing(o -> CatalogoService.normalizar(o.nombre())))
+                .toList();
     }
 
     /** Categorías que ya se usan en el catálogo, para sugerirlas en el formulario. */
@@ -131,18 +146,33 @@ public class InventarioVentanillaService {
     /**
      * Alta de libro. Valida las reglas del documento: ISBN en los físicos, archivo en los libros en línea,
      * portada obligatoria y "Autor Anónimo" cuando la obra no tiene autor.
-     * Guarda el libro, su editorial (si es nueva) y sus autores (los que falten) en una sola transacción.
+     * La editorial y los autores se ELIGEN de los que ya existen en la base; solo si falta alguno se escribe
+     * su nombre y se crea junto con el libro, todo en una sola transacción.
      */
     @Transactional
     public Resultado registrarLibro(LibroFormDto f, MultipartFile portada, MultipartFile archivo) {
         String titulo = limpio(f.getTitulo());
-        String nombreEditorial = limpio(f.getEditorial());
+        // Editorial: la elegida de la lista, o una nueva (editorialId = 0 o vacío + nombre escrito)
+        boolean editorialDeLista = f.getEditorialId() != null && f.getEditorialId() > 0;
+        String nombreEditorial = editorialDeLista ? "" : limpio(f.getEditorial());
         String categoria = limpio(f.getCategoria());
         boolean fisico = !"EN_LINEA".equals(f.getFormato());
 
         if (titulo.isEmpty()) return error("Escribe el título del libro.");
         if (titulo.length() > 250) return error("El título es demasiado largo (máximo 250 caracteres).");
-        if (nombreEditorial.isEmpty()) return error("Indica la editorial.");
+        // No se registra dos veces el mismo título en el mismo formato (sin distinguir mayúsculas, tildes ni espacios de más).
+        // Sí se permite el mismo título una vez como físico y otra como libro en línea.
+        Libro.Formato formatoElegido = fisico ? Libro.Formato.FISICO : Libro.Formato.EN_LINEA;
+        String tituloNormal = tituloNormalizado(titulo);
+        if (libros.findConAutoresByFormato(formatoElegido).stream()
+                .anyMatch(l -> tituloNormalizado(l.getTitulo()).equals(tituloNormal))) {
+            return error("Ya existe un libro " + (fisico ? "físico" : "en línea") + " con el título «" + titulo
+                    + "». Si llegaron más copias, regístralas en Ejemplares; si es otra edición, distínguela en el título"
+                    + " (por ejemplo: «" + titulo + " (edición ilustrada)»).");
+        }
+        Editorial editorialElegida = editorialDeLista ? editoriales.findById(f.getEditorialId()).orElse(null) : null;
+        if (editorialDeLista && editorialElegida == null) return error("La editorial elegida ya no existe. Vuelve a elegirla.");
+        if (!editorialDeLista && nombreEditorial.isEmpty()) return error("Elige la editorial de la lista o escribe el nombre de la nueva.");
         if (nombreEditorial.length() > 150) return error("El nombre de la editorial es demasiado largo (máximo 150 caracteres).");
         if (categoria.isEmpty()) return error("Indica la categoría del libro (por ejemplo: Literatura, Historia, Ciencias).");
         if (categoria.length() > 60) return error("La categoría es demasiado larga (máximo 60 caracteres).");
@@ -150,12 +180,17 @@ public class InventarioVentanillaService {
             return error("El año de publicación no es válido.");
         }
 
-        List<String> nombresAutores = List.of();
-        if (!f.isAnonimo()) {
-            nombresAutores = f.getAutores() == null ? List.of()
-                    : Arrays.stream(f.getAutores().split(",")).map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
-            if (nombresAutores.isEmpty()) return error("Indica al menos un autor o marca «Autor anónimo».");
-            if (nombresAutores.stream().anyMatch(n -> n.length() > 150)) return error("El nombre de un autor es demasiado largo (máximo 150 caracteres).");
+        // Autores: los marcados en la lista + los nombres nuevos que se hayan escrito
+        List<Autor> autoresMarcados = f.getAutorIds() == null ? List.of() : autores.findAllById(f.getAutorIds());
+        List<String> autoresNuevos = f.getAutores() == null ? List.of()
+                : Arrays.stream(f.getAutores().split(",")).map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
+        if (autoresMarcados.isEmpty() && autoresNuevos.isEmpty()) {
+            return error("Marca al menos un autor de la lista (o «Autor Anónimo» si la obra no tiene autor).");
+        }
+        if (autoresNuevos.stream().anyMatch(n -> n.length() > 150)) return error("El nombre de un autor es demasiado largo (máximo 150 caracteres).");
+        boolean hayAnonimo = autoresMarcados.stream().anyMatch(Autor::isEsAnonimo);
+        if (hayAnonimo && autoresMarcados.size() + autoresNuevos.size() > 1) {
+            return error("«Autor Anónimo» es solo para obras sin autor: no se combina con otros autores.");
         }
         if (f.getPaginas() == null || f.getPaginas() <= 0) return error("Las páginas deben ser un número mayor que 0.");
 
@@ -178,14 +213,14 @@ public class InventarioVentanillaService {
             Libro libro = new Libro();
             libro.setTitulo(titulo);
             libro.setIsbn(isbn.isEmpty() ? null : isbn);
-            libro.setEditorial(editorialDe(nombreEditorial));
+            libro.setEditorial(editorialDeLista ? editorialElegida : editorialDe(nombreEditorial));
             libro.setPaginas(f.getPaginas());
             libro.setFormato(fisico ? Libro.Formato.FISICO : Libro.Formato.EN_LINEA);
             libro.setCategoria(categoria);
             libro.setAnioPublicacion(f.getAnio());
             libro.setPortadaUrl(portadaUrl);
             libro.setArchivoUrl(archivoUrl);
-            libro.setAutores(autoresDe(f.isAnonimo(), nombresAutores));
+            libro.setAutores(autoresDe(autoresMarcados, autoresNuevos));
             libros.saveAndFlush(libro);
 
             String plazo = fisico ? " Plazo de préstamo: " + plazoDias(libro.getPaginas()) + " días. Ahora registra sus ejemplares."
@@ -207,18 +242,21 @@ public class InventarioVentanillaService {
         });
     }
 
-    /** Los autores del libro: se reutilizan los que ya existen y se crean los que falten. */
-    private Set<Autor> autoresDe(boolean anonimo, List<String> nombres) {
-        Set<Autor> conjunto = new HashSet<>();
-        if (anonimo) {
-            conjunto.add(autores.findFirstByEsAnonimoTrue().orElseGet(() -> {
-                Autor a = new Autor();
-                a.setNombre(ANONIMO);
-                a.setEsAnonimo(true);
-                return autores.save(a);
-            }));
-            return conjunto;
+    /**
+     * Los autores del libro: los marcados en la lista + los escritos como nuevos.
+     * Si un nombre "nuevo" ya existía en la base (aunque cambien mayúsculas), se reutiliza: no se duplica.
+     */
+    private Set<Autor> autoresDe(List<Autor> marcados, List<String> nuevos) {
+        Map<Long, Autor> porId = new LinkedHashMap<>();
+        marcados.forEach(a -> porId.put(a.getId(), a));
+        for (Autor a : creados(nuevos)) {
+            porId.put(a.getId(), a);
         }
+        return new HashSet<>(porId.values());
+    }
+
+    private List<Autor> creados(List<String> nombres) {
+        List<Autor> conjunto = new ArrayList<>();
         for (String nombre : nombres) {
             conjunto.add(autores.findFirstByNombreIgnoreCase(nombre).orElseGet(() -> {
                 Autor a = new Autor();
@@ -323,6 +361,11 @@ public class InventarioVentanillaService {
 
     private static String editorial(Libro l) {
         return l.getEditorial() == null ? "" : l.getEditorial().getNombre();
+    }
+
+    /** El título sin mayúsculas, tildes ni espacios repetidos: así "Cien  Años de soledad" y "cien años de soledad" son el mismo. */
+    private static String tituloNormalizado(String titulo) {
+        return CatalogoService.normalizar(titulo).replaceAll("\\s+", " ");
     }
 
     private static String limpio(String texto) {

@@ -1,5 +1,7 @@
 package com.biblioteca.web.dto;
 
+import java.util.List;
+
 /**
  * Datos del formulario "Registrar libro" (se vuelve a mostrar si hay un error).
  * Los archivos llegan aparte.
@@ -13,6 +15,9 @@ public class LibroFormDto {
     private String autores; // varios autores separados por coma
     private boolean anonimo; // true = "Autor Anónimo"
     private Integer paginas;
+    private Long editorialId; // editorial elegida de la lista (0 = «agregar una nueva»: se usa el campo
+                              // editorial)
+    private List<Long> autorIds; // autores marcados en la lista (los que ya existen en la base)
     private String categoria; // género del título (Literatura, Historia...)
     private Integer anio; // año de publicación (opcional)
 
@@ -86,5 +91,21 @@ public class LibroFormDto {
 
     public void setAnio(Integer anio) {
         this.anio = anio;
+    }
+
+    public Long getEditorialId() {
+        return editorialId;
+    }
+
+    public void setEditorialId(Long editorialId) {
+        this.editorialId = editorialId;
+    }
+
+    public List<Long> getAutorIds() {
+        return autorIds;
+    }
+
+    public void setAutorIds(List<Long> autorIds) {
+        this.autorIds = autorIds;
     }
 }

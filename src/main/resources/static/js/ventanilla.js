@@ -91,8 +91,11 @@
     var etiquetaIsbn = document.getElementById('etiquetaIsbn');
     var bloquePlazo = document.getElementById('plazoAyuda');
     var paginas = document.getElementById('paginas');
-    var anonimo = document.getElementById('anonimo');
-    var autores = document.getElementById('autores');
+    var editorialSel = document.getElementById('editorialId');     // selector de editoriales de la base
+    var editorialNueva = document.getElementById('editorial');     // nombre de una editorial nueva
+    var casillas = document.querySelectorAll('.js-autor');         // autores de la base
+    var autores = document.getElementById('autores');              // nombres de autores nuevos
+    var filtroAutores = document.getElementById('filtroAutores');
     var portada = document.getElementById('portada');
     var vista = document.getElementById('vistaPortada');
 
@@ -116,15 +119,53 @@
         bloquePlazo.textContent = 'Plazo de préstamo para este libro: ' + dias + ' días.';
     }
 
+    // Editorial: el campo de texto solo aparece al elegir "+ Agregar una editorial nueva…" (valor 0)
+    function aplicarEditorial(enfocar) {
+        if (!editorialSel || !editorialNueva) return;
+        var nueva = editorialSel.value === '0';
+        editorialNueva.hidden = !nueva;
+        editorialNueva.required = nueva;
+        if (!nueva) editorialNueva.value = '';
+        else if (enfocar) editorialNueva.focus();
+    }
+
+    // «Autor Anónimo» no se combina con otros: al marcarlo se desmarcan y bloquean los demás
     function aplicarAnonimo() {
-        autores.disabled = anonimo.checked;
-        autores.required = !anonimo.checked;
-        if (anonimo.checked) autores.value = '';
+        var anonimo = false;
+        casillas.forEach(function (c) { if (c.dataset.anonimo && c.checked) anonimo = true; });
+        casillas.forEach(function (c) {
+            if (c.dataset.anonimo) return;
+            c.disabled = anonimo;
+            if (anonimo) c.checked = false;
+        });
+        if (autores) {
+            autores.disabled = anonimo;
+            if (anonimo) autores.value = '';
+        }
+    }
+
+    // Buscador de la lista de autores: oculta los que no coinciden (sin distinguir mayúsculas ni tildes)
+    function sinTildes(t) {
+        return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+    function filtrarAutores() {
+        var texto = sinTildes(filtroAutores.value.trim());
+        var visibles = 0;
+        casillas.forEach(function (c) {
+            var etiqueta = c.closest('label');
+            var coincide = !texto || sinTildes(etiqueta.textContent).indexOf(texto) >= 0 || c.checked;
+            etiqueta.hidden = !coincide;
+            if (coincide) visibles++;
+        });
+        var vacio = document.getElementById('autoresSinResultado');
+        if (vacio) vacio.hidden = visibles > 0;
     }
 
     radios.forEach(function (r) { r.addEventListener('change', aplicarFormato); });
     paginas.addEventListener('input', aplicarPlazo);
-    anonimo.addEventListener('change', aplicarAnonimo);
+    if (editorialSel) editorialSel.addEventListener('change', function () { aplicarEditorial(true); });
+    casillas.forEach(function (c) { c.addEventListener('change', aplicarAnonimo); });
+    if (filtroAutores) filtroAutores.addEventListener('input', filtrarAutores);
     portada.addEventListener('change', function () {
         if (portada.files && portada.files[0]) {
             vista.src = URL.createObjectURL(portada.files[0]);
@@ -136,5 +177,6 @@
 
     aplicarFormato();
     aplicarPlazo();
+    aplicarEditorial(false);
     aplicarAnonimo();
 })();

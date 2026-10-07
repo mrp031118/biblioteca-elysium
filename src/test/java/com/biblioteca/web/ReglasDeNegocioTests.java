@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.biblioteca.web.dto.CobroMultaRegistradoDto;
 import com.biblioteca.web.dto.DevolucionRegistradaDto;
+import com.biblioteca.web.dto.PrestamoListaDto;
 import com.biblioteca.web.dto.VerificacionPrestamoDto;
 import com.biblioteca.web.entity.Ejemplar;
 import com.biblioteca.web.entity.Libro;
@@ -47,6 +48,7 @@ import com.biblioteca.web.service.InventarioVentanillaService;
 import com.biblioteca.web.service.LectorService;
 import com.biblioteca.web.service.MultaVentanillaService;
 import com.biblioteca.web.service.PrestamoVentanillaService;
+import com.biblioteca.web.service.PrestamosConsultaService;
 import com.biblioteca.web.tareas.ReglasAutomaticasService;
 
 import jakarta.persistence.EntityManager;
@@ -91,6 +93,7 @@ class ReglasDeNegocioTests {
     @Autowired private DevolucionVentanillaService devolucionService;
     @Autowired private MultaVentanillaService multaService;
     @Autowired private LectorService lectorService;
+    @Autowired private PrestamosConsultaService consultaPrestamos;
     @Autowired private InventarioVentanillaService inventarioService;
     @Autowired private ReglasAutomaticasService reglas;
 
@@ -524,6 +527,40 @@ class ReglasDeNegocioTests {
         assertThat(espera.getEstado()).isEqualTo(Reserva.Estado.DISPONIBLE);
         assertThat(espera.getFechaVence()).isNotNull();
         assertThat(r.libro().disponibles()).isZero();                    // la copia existe, pero ya está apartada
+    }
+
+    // =====================================================================================
+    // CONSULTA DE PRÉSTAMOS
+    // =====================================================================================
+
+    @Test
+    @DisplayName("Consulta de préstamos: al buscar por DNI salen solo los de ese lector, con su estado y su multa hasta hoy")
+    void consultaDePrestamosPorLector() {
+        Usuario lector = nuevoLector();
+        Usuario otro = nuevoLector();
+        Ejemplar vencida = nuevaCopia(nuevoLibro(300));
+        prestamoAbierto(lector, vencida, -2);                            // venció hace 2 días
+        prestamoAbierto(lector, nuevaCopia(nuevoLibro(300)), 10);        // en plazo
+        prestamoAbierto(otro, nuevaCopia(nuevoLibro(300)), 10);
+
+        List<PrestamoListaDto> suyos = consultaPrestamos.lista(lector.getDni(), "ABIERTOS");
+
+        assertThat(suyos.size()).isEqualTo(2);
+        PrestamoListaDto primero = suyos.get(0);                         // lo más urgente primero
+        assertThat(primero.codigoEjemplar()).isEqualTo(vencida.getCodigoBarras());
+        assertThat(primero.estado()).isEqualTo("VENCIDO");
+        assertThat(primero.dias()).isEqualTo(2);
+        assertThat(primero.multa()).isEqualByComparingTo("8");
+        assertThat(suyos.get(1).estado()).isEqualTo("EN_PLAZO");
+
+        assertThat(consultaPrestamos.lista(lector.getDni(), "VENCIDOS").size()).isEqualTo(1);
+        assertThat(consultaPrestamos.lista(lector.getDni(), "DEVUELTOS").size()).isEqualTo(0);
+
+        devolucionService.registrar(vencida.getCodigoBarras(), false).orElseThrow();
+        List<PrestamoListaDto> devueltos = consultaPrestamos.lista(lector.getDni(), "DEVUELTOS");
+        assertThat(devueltos.size()).isEqualTo(1);
+        assertThat(devueltos.get(0).estado()).isEqualTo("DEVUELTO");
+        assertThat(devueltos.get(0).multa()).isEqualByComparingTo("8");
     }
 
     // =====================================================================================

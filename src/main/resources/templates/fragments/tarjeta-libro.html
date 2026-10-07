@@ -21,7 +21,7 @@
             <span class="estado estado--disponible" th:if="${libro.disponibles > 0}"
                   th:text="${libro.disponibles == 1 ? '1 disponible' : libro.disponibles + ' disponibles'}">3 disponibles</span>
             <span class="estado estado--prestamo" th:unless="${libro.disponibles > 0}">En préstamo</span>
-            <a class="tarjeta__ver" th:href="@{/catalogo/{id}(id=${libro.id})}"
+            <a class="tarjeta__ver" th:href="@{/lector/catalogo(libro=${libro.id})}"
                th:attr="aria-label=|Ver ${libro.titulo}|"><i class="bi bi-arrow-up-right"></i></a>
         </div>
     </div>
