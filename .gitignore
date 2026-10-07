@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secretos y archivos locales (agrega estas líneas al final de tu .gitignore) ###
+.env
+.env.*
+!.env.example
+uploads/

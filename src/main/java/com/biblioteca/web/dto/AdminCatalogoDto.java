@@ -21,7 +21,7 @@ public final class AdminCatalogoDto {
     /** formato: FISICO | EN_LINEA. disponibles se CALCULA contando ejemplares en estado DISPONIBLE. */
     public record Libro(Long id, String isbn, String titulo, Long editorialId, String editorial, String autores,
                         List<Long> autorIds, int paginas, boolean fisico, String formato, String portadaUrl,
-                        String archivoUrl, int disponibles, int total, int tono) {
+                        String archivoUrl, int disponibles, int total, int tono, String categoria, Integer anio) {
 
         public boolean agotado() {
             return fisico && total > 0 && disponibles == 0;
@@ -34,6 +34,20 @@ public final class AdminCatalogoDto {
         public String autorIdsCsv() {
             return String.join(",", autorIds.stream().map(String::valueOf).toList());
         }
+    }
+
+    /**
+     * Una copia física, para la pantalla Ejemplares del Administrador.
+     * estado: DISPONIBLE | PRESTADO | DANADO. veces = cuántas veces se prestó (con historial no se elimina).
+     */
+    public record Ejemplar(Long id, String codigo, Long libroId, String libro, String autores, Long ubicacionId,
+                           String ubicacion, String estado, String registradoPor, String ingresoTexto, int veces) {
+        public boolean prestado() {
+            return "PRESTADO".equals(estado);
+        }
+    }
+
+    public record ResumenEjemplares(int total, int disponibles, int prestados, int danados) {
     }
 
     public record ResumenCatalogo(int titulos, int ejemplaresDisponibles, int titulosSinStock) {
@@ -56,6 +70,8 @@ public final class AdminCatalogoDto {
         private Integer paginas;
         private String portadaUrl;
         private String archivoUrl;
+        private String categoria;            // género del título (Literatura, Historia...)
+        private Integer anio;                // año de publicación (opcional)
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -75,5 +91,9 @@ public final class AdminCatalogoDto {
         public void setPortadaUrl(String portadaUrl) { this.portadaUrl = portadaUrl; }
         public String getArchivoUrl() { return archivoUrl; }
         public void setArchivoUrl(String archivoUrl) { this.archivoUrl = archivoUrl; }
+        public String getCategoria() { return categoria; }
+        public void setCategoria(String categoria) { this.categoria = categoria; }
+        public Integer getAnio() { return anio; }
+        public void setAnio(Integer anio) { this.anio = anio; }
     }
 }

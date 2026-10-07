@@ -72,7 +72,9 @@ public class AdminController {
     public String catalogo(@RequestParam(required = false) String q,
                            @RequestParam(required = false) String formato, Model model) {
         cargarCatalogo(model, q, formato);
-        model.addAttribute("form", new LibroForm());
+        if (!model.containsAttribute("form")) {            // si viene de un error, "form" ya trae lo escrito
+            model.addAttribute("form", new LibroForm());
+        }
         return "admin/catalogo";
     }
 
@@ -84,9 +86,11 @@ public class AdminController {
             redirect.addFlashAttribute("mensaje", r.mensaje());
             return "redirect:/admin/catalogo";          // evita que un F5 guarde dos veces
         }
-        model.addAttribute("error", r.mensaje());
-        cargarCatalogo(model, null, null);
-        return "admin/catalogo";
+        // Con error también se redirige (datos "flash"): así F5 no reenvía el formulario
+        redirect.addFlashAttribute("error", r.mensaje());
+        redirect.addFlashAttribute("form", form);
+        redirect.addFlashAttribute("abrirForm", true);     // reabre la ventana del libro con lo escrito
+        return "redirect:/admin/catalogo";
     }
 
     @PostMapping("/catalogo/{id}/eliminar")
@@ -102,6 +106,33 @@ public class AdminController {
         model.addAttribute("libros", catalogoService.libros(q, f));
         model.addAttribute("editoriales", catalogoService.editoriales());
         model.addAttribute("autores", catalogoService.autores());
+        model.addAttribute("categorias", catalogoService.categorias());
+    }
+
+    // =========================================================== EJEMPLARES
+    /** Copias físicas: aquí se corrige un código o una estantería mal registrados, o se retira una copia. */
+    @GetMapping("/ejemplares")
+    public String ejemplares(@RequestParam(required = false) String q,
+                             @RequestParam(required = false) String estado, Model model) {
+        String e = (estado == null || estado.isBlank()) ? null : estado;
+        model.addAttribute("q", q);
+        model.addAttribute("estado", e);
+        model.addAttribute("resumen", catalogoService.resumenEjemplares());
+        model.addAttribute("ejemplares", catalogoService.ejemplares(q, e));
+        model.addAttribute("ubicaciones", catalogoService.ubicaciones());
+        return "admin/ejemplares";
+    }
+
+    @PostMapping("/ejemplares/guardar")
+    public String guardarEjemplar(@RequestParam Long id, @RequestParam String codigo,
+                                  @RequestParam(required = false) Long ubicacionId,
+                                  @RequestParam(required = false) String estado, RedirectAttributes redirect) {
+        return responder(catalogoService.guardarEjemplar(id, codigo, ubicacionId, estado), redirect, "/admin/ejemplares");
+    }
+
+    @PostMapping("/ejemplares/{id}/eliminar")
+    public String eliminarEjemplar(@PathVariable Long id, RedirectAttributes redirect) {
+        return responder(catalogoService.eliminarEjemplar(id), redirect, "/admin/ejemplares");
     }
 
     // ========================================================= EDITORIALES

@@ -56,4 +56,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
     /** Pregunta a la base (no a la memoria) si la reserva sigue en alguno de esos estados. */
     boolean existsByIdAndEstadoIn(Long id, Collection<Reserva.Estado> estados);
+
+    // ---- Catálogo del Administrador ----
+
+    long countByLibroId(Long libroId);
 }

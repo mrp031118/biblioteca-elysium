@@ -89,7 +89,11 @@ public class RecepcionController {
     // ================================================================= PRÉSTAMOS
     @GetMapping("/prestamos")
     public String prestamos(@RequestParam(required = false) String lector, Model model) {
-        model.addAttribute("lectorBuscado", lector);   // viene prellenado desde Reservas ("Entregar")
+        // lector viene prellenado desde Reservas ("Entregar"). Si la página llega de una verificación
+        // (datos "flash" de la redirección), no se pisa lo que ya trae.
+        if (lector != null || !model.containsAttribute("lectorBuscado")) {
+            model.addAttribute("lectorBuscado", lector);
+        }
         return "recepcion/prestamos";
     }
 
@@ -101,11 +105,20 @@ public class RecepcionController {
 
     /** Paso 1: se escanea o escribe al lector y al ejemplar; el resultado se muestra en una ventana emergente. */
     @PostMapping("/prestamos/verificar")
-    public String verificarPrestamo(@RequestParam String lector, @RequestParam String ejemplar, Model model) {
-        model.addAttribute("lectorBuscado", lector);
-        model.addAttribute("ejemplarBuscado", ejemplar);
-        model.addAttribute("verificacion", prestamoService.verificar(lector, ejemplar));
-        return "recepcion/prestamos";
+    public String verificarPrestamo(@RequestParam String lector, @RequestParam String ejemplar,
+                                    RedirectAttributes redirect) {
+        return mostrarVerificacionPrestamo(lector, ejemplar, redirect);
+    }
+
+    /**
+     * Enviar - Redirigir - Mostrar: el resultado viaja como datos "flash" y la página se muestra con un GET.
+     * Así, al recargar (F5), el navegador no pregunta "¿Confirmar reenvío del formulario?".
+     */
+    private String mostrarVerificacionPrestamo(String lector, String ejemplar, RedirectAttributes redirect) {
+        redirect.addFlashAttribute("lectorBuscado", lector);
+        redirect.addFlashAttribute("ejemplarBuscado", ejemplar);
+        redirect.addFlashAttribute("verificacion", prestamoService.verificar(lector, ejemplar));
+        return "redirect:/recepcion/prestamos";
     }
 
     /** Paso 2: confirma el préstamo. Se vuelve a verificar todo antes de guardar. */
@@ -118,10 +131,7 @@ public class RecepcionController {
             return "redirect:/recepcion/prestamos";     // evita que un F5 vuelva a registrar el préstamo
         }
         // Algo cambió desde que se verificó: se muestran de nuevo los controles
-        model.addAttribute("lectorBuscado", lector);
-        model.addAttribute("ejemplarBuscado", ejemplar);
-        model.addAttribute("verificacion", prestamoService.verificar(lector, ejemplar));
-        return "recepcion/prestamos";
+        return mostrarVerificacionPrestamo(lector, ejemplar, redirect);
     }
 
     // ============================================================== DEVOLUCIONES
@@ -132,10 +142,15 @@ public class RecepcionController {
 
     /** Paso 1: se escanea el ejemplar; el sistema calcula multa, bloqueo, cola de espera y estante. */
     @PostMapping("/devoluciones/verificar")
-    public String verificarDevolucion(@RequestParam String ejemplar, Model model) {
-        model.addAttribute("ejemplarBuscado", ejemplar);
-        model.addAttribute("verificacion", devolucionService.verificar(ejemplar));
-        return "recepcion/devoluciones";
+    public String verificarDevolucion(@RequestParam String ejemplar, RedirectAttributes redirect) {
+        return mostrarVerificacionDevolucion(ejemplar, redirect);
+    }
+
+    /** Igual que en préstamos: el resultado se muestra con un GET para que F5 no reenvíe el formulario. */
+    private String mostrarVerificacionDevolucion(String ejemplar, RedirectAttributes redirect) {
+        redirect.addFlashAttribute("ejemplarBuscado", ejemplar);
+        redirect.addFlashAttribute("verificacion", devolucionService.verificar(ejemplar));
+        return "redirect:/recepcion/devoluciones";
     }
 
     /** Paso 2: confirma la devolución (con la opción de marcar el ejemplar como dañado). */
@@ -148,9 +163,7 @@ public class RecepcionController {
             redirect.addFlashAttribute("devuelto", devuelto.get());
             return "redirect:/recepcion/devoluciones";   // evita que un F5 vuelva a registrar la devolución
         }
-        model.addAttribute("ejemplarBuscado", ejemplar);
-        model.addAttribute("verificacion", devolucionService.verificar(ejemplar));
-        return "recepcion/devoluciones";
+        return mostrarVerificacionDevolucion(ejemplar, redirect);
     }
 
     // ================================================================== RESERVAS
@@ -218,7 +231,9 @@ public class RecepcionController {
     public String libros(@RequestParam(required = false) String q,
                          @RequestParam(required = false) String formato, Model model) {
         cargarLibros(model, q, formato);
-        model.addAttribute("form", new LibroFormDto());
+        if (!model.containsAttribute("form")) {              // si viene de un error, "form" ya trae lo que se escribió
+            model.addAttribute("form", new LibroFormDto());
+        }
         return "recepcion/libros";
     }
 
@@ -235,9 +250,11 @@ public class RecepcionController {
             redirect.addFlashAttribute("libroNuevo", r.libro());
             return "redirect:/recepcion/libros";       // evita que un F5 registre el libro dos veces
         }
-        model.addAttribute("error", r.mensaje());      // el formulario conserva lo escrito (menos los archivos)
-        cargarLibros(model, null, null);
-        return "recepcion/libros";
+        // Con error también se redirige: el mensaje y lo escrito viajan como datos "flash" (menos los archivos,
+        // que el navegador no permite volver a rellenar). Así F5 no intenta registrar el libro otra vez.
+        redirect.addFlashAttribute("error", r.mensaje());
+        redirect.addFlashAttribute("form", form);
+        return "redirect:/recepcion/libros";
     }
 
     private void cargarLibros(Model model, String q, String formato) {

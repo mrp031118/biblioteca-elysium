@@ -104,20 +104,32 @@
     }
     window.Emergentes = { mostrar: mostrar };                     // por si otra pantalla quiere usarlo
 
-    /* ---- a) Resultado de una acción: los avisos verdes y rojos de arriba de la página ---- */
-    document.querySelectorAll('main.lcontenido > .lalerta--ok, main.lcontenido > .lalerta--error').forEach(function (alerta) {
+    /* ---- a) Resultado de una acción: los avisos verdes y rojos que devuelve el servidor ----
+       Se toman los de arriba de la página y los que salen dentro de una ventana (formulario con error).
+       - Si el mismo texto aparece en los dos sitios, se muestra UNA sola vez.
+       - data-fijo: avisos permanentes del estado de la cuenta (no son el resultado de una acción);
+         esos se quedan en la página. */
+    var yaMostrados = [];
+    document.querySelectorAll(
+        'main.lcontenido > .lalerta--ok:not([data-fijo]), main.lcontenido > .lalerta--error:not([data-fijo]), ' +
+        '.modal .modal-body > .lalerta--ok:not([data-fijo]), .modal .modal-body > .lalerta--error:not([data-fijo])'
+    ).forEach(function (alerta) {
         var copia = alerta.cloneNode(true);
         var icono = copia.querySelector(':scope > i');
         if (icono) { icono.remove(); }
         var esError = alerta.classList.contains('lalerta--error');
-        var largo = copia.textContent.trim().length;
+        var texto = copia.textContent.replace(/\s+/g, ' ').trim();
+
+        alerta.hidden = true;                                       // el original se oculta siempre
+        alerta.style.display = 'none';
+        if (!texto || yaMostrados.indexOf(texto) >= 0) { return; }  // repetido: ya salió como emergente
+        yaMostrados.push(texto);
+
         mostrar({
             tipo: esError ? 'error' : 'ok',
             html: copia.innerHTML,
-            segundos: esError ? 0 : (largo > 140 ? 14 : 8)        // los errores se quedan hasta que los cierren
+            segundos: esError ? 0 : (texto.length > 140 ? 14 : 8)   // los errores se quedan hasta que los cierren
         });
-        alerta.hidden = true;
-        alerta.style.display = 'none';
     });
 
     /* ---- b) Avisos de la campana ---- */

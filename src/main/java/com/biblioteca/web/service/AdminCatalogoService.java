@@ -1,144 +1,178 @@
 package com.biblioteca.web.service;
 
+import java.time.Year;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.biblioteca.web.dto.AdminCatalogoDto.Autor;
-import com.biblioteca.web.dto.AdminCatalogoDto.Editorial;
-import com.biblioteca.web.dto.AdminCatalogoDto.Libro;
+import com.biblioteca.web.dto.AdminCatalogoDto;
 import com.biblioteca.web.dto.AdminCatalogoDto.LibroForm;
 import com.biblioteca.web.dto.AdminCatalogoDto.Resultado;
 import com.biblioteca.web.dto.AdminCatalogoDto.ResumenCatalogo;
+import com.biblioteca.web.dto.AdminCatalogoDto.ResumenEjemplares;
 import com.biblioteca.web.dto.AdminCatalogoDto.Stock;
-import com.biblioteca.web.dto.AdminCatalogoDto.Ubicacion;
+import com.biblioteca.web.entity.Autor;
+import com.biblioteca.web.entity.Editorial;
+import com.biblioteca.web.entity.Ejemplar;
+import com.biblioteca.web.entity.Libro;
+import com.biblioteca.web.entity.Ubicacion;
+import com.biblioteca.web.repository.AutorRepository;
+import com.biblioteca.web.repository.EditorialRepository;
+import com.biblioteca.web.repository.EjemplarRepository;
+import com.biblioteca.web.repository.HistorialLecturaRepository;
+import com.biblioteca.web.repository.LibroRepository;
+import com.biblioteca.web.repository.PrestamoRepository;
+import com.biblioteca.web.repository.ReservaRepository;
+import com.biblioteca.web.repository.UbicacionRepository;
 
 /**
- * Gestión de catálogo del Administrador (VERSIÓN CON DATOS DE PRUEBA, sin base de datos): libros, editoriales,
- * autores y ubicaciones. Reglas del modelo: ISBN obligatorio en físicos, archivo obligatorio en libros en línea,
- * portada obligatoria, «Autor Anónimo» solo cuando la obra no tiene autor, y stock = ejemplares DISPONIBLE.
- * Con la BD: tablas libro, libro_autor, autor, editorial, ubicacion y ejemplar; solo se reemplazan los métodos públicos.
+ * Gestión de catálogo del Administrador, con datos reales: libros, ejemplares, editoriales, autores y ubicaciones.
+ * Es donde se CORRIGE lo que se registró mal en ventanilla (la recepcionista solo da de alta).
+ *
+ * Reglas para que una corrección no rompa nada:
+ *  - Libro:      no se pasa a «En línea» si ya tiene ejemplares; no se elimina si tiene ejemplares, reservas o lecturas.
+ *  - Ejemplar:   el estado PRESTADO solo cambia en ventanilla (al devolver); no se elimina si alguna vez se prestó;
+ *                no se retira (dañado o eliminado) una copia que está apartada para una reserva.
+ *  - Editorial, autor y ubicación: no se eliminan si algún libro o ejemplar los usa.
+ *
+ * Los nombres AdminCatalogoDto.Libro, .Autor, etc. son lo que ve la pantalla; Libro, Autor, etc. son las tablas.
  */
 @Service
+@Transactional(readOnly = true)
 public class AdminCatalogoService {
 
-    private static final Locale ES = new Locale("es", "PE");
+    private static final Locale ES = Locale.forLanguageTag("es-PE");
+    private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", ES);
+    private static final Pattern CODIGO = Pattern.compile("^[A-Z0-9-]{3,30}$");
     private static final String ANONIMO = "Autor Anónimo";
+    private static final int TONOS = 6;                   // colores de tapa: adm-cover--1 ... adm-cover--6
 
-    // ----------------------------------------------------------- datos de prueba
-    private static class EditorialSim { final long id; String nombre;
-        EditorialSim(long id, String nombre) { this.id = id; this.nombre = nombre; } }
+    private final LibroRepository libros;
+    private final EjemplarRepository ejemplares;
+    private final EditorialRepository editoriales;
+    private final AutorRepository autores;
+    private final UbicacionRepository ubicaciones;
+    private final ReservaRepository reservas;
+    private final PrestamoRepository prestamos;
+    private final HistorialLecturaRepository lecturas;
+    private final CatalogoService catalogo;
+    private final FilaReservasService fila;
 
-    private static class AutorSim { final long id; String nombre; final boolean anonimo;
-        AutorSim(long id, String nombre, boolean anonimo) { this.id = id; this.nombre = nombre; this.anonimo = anonimo; } }
-
-    private static class UbicSim { final long id; String estanteria, seccion;
-        UbicSim(long id, String estanteria, String seccion) { this.id = id; this.estanteria = estanteria; this.seccion = seccion; } }
-
-    private static class LibroSim {
-        final long id; final int tono; String isbn, titulo, formato, portada, archivo; long editorialId; int paginas; List<Long> autores;
-        LibroSim(long id, String isbn, String titulo, String formato, String portada, String archivo,
-                 long editorialId, int paginas, int tono, List<Long> autores) {
-            this.id = id; this.isbn = isbn; this.titulo = titulo; this.formato = formato; this.portada = portada;
-            this.archivo = archivo; this.editorialId = editorialId; this.paginas = paginas; this.tono = tono; this.autores = autores;
-        }
-    }
-
-    private record EjemplarSim(long libroId, long ubicacionId, String estado) {
-    }
-
-    private final List<EditorialSim> editoriales = new ArrayList<>();
-    private final List<AutorSim> autores = new ArrayList<>();
-    private final List<UbicSim> ubicaciones = new ArrayList<>();
-    private final List<LibroSim> libros = new ArrayList<>();
-    private final List<EjemplarSim> ejemplares = new ArrayList<>();
-    private long sigLibro = 10, sigEditorial = 6, sigAutor = 11, sigUbicacion = 7;
-
-    public AdminCatalogoService() {
-        editoriales.addAll(List.of(new EditorialSim(1, "Alfaguara"), new EditorialSim(2, "Penguin Random House"),
-                new EditorialSim(3, "Planeta"), new EditorialSim(4, "Fondo de Cultura Económica"), new EditorialSim(5, "Siglo XXI")));
-        autores.addAll(List.of(new AutorSim(1, ANONIMO, true), new AutorSim(2, "Gabriel García Márquez", false),
-                new AutorSim(3, "Mario Vargas Llosa", false), new AutorSim(4, "Tulio Halperín Donghi", false),
-                new AutorSim(5, "Octavio Paz", false), new AutorSim(6, "Julio Cortázar", false),
-                new AutorSim(7, "Eduardo Galeano", false), new AutorSim(8, "Isabel Allende", false),
-                new AutorSim(9, "Paulo Freire", false), new AutorSim(10, "Ricardo Palma", false)));
-        ubicaciones.addAll(List.of(new UbicSim(1, "A-1", "Literatura"), new UbicSim(2, "A-2", "Literatura"),
-                new UbicSim(3, "B-1", "Ciencias"), new UbicSim(4, "C-1", "Historia"),
-                new UbicSim(5, "D-1", "Ensayo"), new UbicSim(6, "D-2", "Educación")));
-
-        //     id  isbn             título                              edit pág tono ubic total disp dañ  autores
-        sembrar(1, "9788497592208", "Cien años de soledad",              2, 471, 1, 1, 8, 3, 0, 2);
-        sembrar(2, "9788466329200", "La ciudad y los perros",            1, 408, 3, 1, 5, 0, 0, 3);
-        sembrar(3, "9789879192412", "Historia de América Latina",        5, 640, 4, 4, 10, 6, 1, 4);
-        sembrar(4, "9786071612274", "El laberinto de la soledad",        4, 191, 2, 5, 4, 2, 0, 5);
-        sembrar(5, "9788420471891", "Rayuela",                           1, 600, 4, 2, 7, 4, 0, 6);
-        sembrar(6, "9789682320133", "Las venas abiertas de América Latina", 5, 480, 5, 4, 6, 1, 0, 7);
-        sembrar(7, "9788401242083", "La casa de los espíritus",          3, 433, 6, 1, 9, 5, 0, 8);
-        sembrar(8, "9786070304774", "Pedagogía del oprimido",            5, 250, 1, 6, 3, 0, 1, 9);
-        libros.add(new LibroSim(9, null, "Tradiciones peruanas", "EN_LINEA", "/img/portadas/9.jpg",
-                "/archivos/tradiciones-peruanas.pdf", 3, 350, 5, List.of(10L)));
-    }
-
-    private void sembrar(long id, String isbn, String titulo, long editorial, int paginas, int tono,
-                         long ubicacion, int total, int disponibles, int danados, long autor) {
-        libros.add(new LibroSim(id, isbn, titulo, "FISICO", "/img/portadas/" + id + ".jpg", null,
-                editorial, paginas, tono, List.of(autor)));
-        for (int i = 0; i < total; i++) {
-            ejemplares.add(new EjemplarSim(id, ubicacion,
-                    i < disponibles ? "DISPONIBLE" : i < disponibles + danados ? "DANADO" : "PRESTADO"));
-        }
+    public AdminCatalogoService(LibroRepository libros, EjemplarRepository ejemplares, EditorialRepository editoriales,
+                                AutorRepository autores, UbicacionRepository ubicaciones, ReservaRepository reservas,
+                                PrestamoRepository prestamos, HistorialLecturaRepository lecturas,
+                                CatalogoService catalogo, FilaReservasService fila) {
+        this.libros = libros;
+        this.ejemplares = ejemplares;
+        this.editoriales = editoriales;
+        this.autores = autores;
+        this.ubicaciones = ubicaciones;
+        this.reservas = reservas;
+        this.prestamos = prestamos;
+        this.lecturas = lecturas;
+        this.catalogo = catalogo;
+        this.fila = fila;
     }
 
     // ================================================================== LIBROS
-    public synchronized ResumenCatalogo resumen() {
-        List<Libro> todos = libros(null, null);
-        return new ResumenCatalogo(todos.size(), (int) ejemplares.stream().filter(e -> "DISPONIBLE".equals(e.estado())).count(),
-                (int) todos.stream().filter(Libro::agotado).count());
+    public ResumenCatalogo resumen() {
+        List<AdminCatalogoDto.Libro> todos = libros(null, null);
+        return new ResumenCatalogo(todos.size(), (int) ejemplares.countByEstado(Ejemplar.Estado.DISPONIBLE),
+                (int) todos.stream().filter(AdminCatalogoDto.Libro::agotado).count());
     }
 
-    /** Conteo global de ejemplares por estado (para la dona del dashboard). */
-    public synchronized Stock stock() {
-        return new Stock(ejemplares.size(), contar("DISPONIBLE"), contar("PRESTADO"), contar("DANADO"));
+    /** Conteo global de ejemplares por estado (para la dona del panel). */
+    public Stock stock() {
+        return new Stock((int) ejemplares.count(), (int) ejemplares.countByEstado(Ejemplar.Estado.DISPONIBLE),
+                (int) ejemplares.countByEstado(Ejemplar.Estado.PRESTADO), (int) ejemplares.countByEstado(Ejemplar.Estado.DANADO));
     }
 
-    /** formato: FISICO | EN_LINEA | null. q busca en título, autores, editorial e ISBN. */
-    public synchronized List<Libro> libros(String q, String formato) {
-        String t = q == null ? "" : q.trim().toLowerCase(ES);
-        return libros.stream().map(this::aDto)
-                .filter(l -> formato == null || formato.isBlank() || l.formato().equals(formato))
-                .filter(l -> t.isEmpty() || l.titulo().toLowerCase(ES).contains(t) || l.autores().toLowerCase(ES).contains(t)
-                        || l.editorial().toLowerCase(ES).contains(t) || (l.isbn() != null && l.isbn().contains(t)))
-                .sorted(Comparator.comparing(Libro::id)).toList();
+    /** formato: FISICO | EN_LINEA | null. q busca en título, autores, editorial, categoría e ISBN. */
+    public List<AdminCatalogoDto.Libro> libros(String q, String formato) {
+        String texto = CatalogoService.normalizar(q);
+        String isbnBuscado = VentanillaApoyo.soloIsbn(q);
+        Map<Long, int[]> stock = catalogo.stockPorLibro();
+
+        return libros.findConAutoresByOrderByIdDesc().stream()
+                .filter(l -> formato == null || formato.isBlank() || l.getFormato().name().equals(formato))
+                .filter(l -> texto.isEmpty()
+                        || CatalogoService.normalizar(l.getTitulo() + " " + CatalogoService.autores(l.getAutores()) + " "
+                                + nombreEditorial(l) + " " + l.getCategoria() + " " + (l.getIsbn() == null ? "" : l.getIsbn()))
+                                .contains(texto)
+                        || (isbnBuscado.length() >= 4 && l.getIsbn() != null
+                                && VentanillaApoyo.soloIsbn(l.getIsbn()).contains(isbnBuscado)))
+                .map(l -> aDto(l, stock))
+                .toList();
     }
 
-    public synchronized Resultado guardarLibro(LibroForm f) {
+    /** Categorías que ya se usan, para sugerirlas en el formulario. */
+    public List<String> categorias() {
+        return libros.findConAutoresByOrderByIdDesc().stream().map(Libro::getCategoria).distinct().sorted().toList();
+    }
+
+    /** Crea o corrige un libro (f.id vacío = crear). */
+    @Transactional
+    public Resultado guardarLibro(LibroForm f) {
         String titulo = limpio(f.getTitulo());
         boolean fisico = !"EN_LINEA".equals(f.getFormato());
+        Libro.Formato formato = fisico ? Libro.Formato.FISICO : Libro.Formato.EN_LINEA;
+
         if (titulo.isEmpty()) return err("Escribe el título del libro.");
         if (titulo.length() > 250) return err("El título es demasiado largo (máximo 250 caracteres).");
-        if (f.getEditorialId() == null || editorial(f.getEditorialId()) == null) return err("Elige la editorial.");
+
+        Libro existente = null;
+        if (f.getId() != null) {
+            existente = libros.bloquearPorId(f.getId()).orElse(null);      // nadie más lo toca mientras se corrige
+            if (existente == null) return err("No se encontró el libro que intentas editar.");
+            if (!fisico && existente.getFormato() == Libro.Formato.FISICO && ejemplares.countByLibroId(existente.getId()) > 0) {
+                return err("No puedes pasar a «En línea» un libro que ya tiene ejemplares registrados.");
+            }
+        }
+        final Long idPropio = existente == null ? null : existente.getId();
+
+        // Mismo título en el mismo formato = duplicado (sin distinguir mayúsculas, tildes ni espacios de más)
+        String tituloNormal = normalTitulo(titulo);
+        if (libros.findConAutoresByFormato(formato).stream()
+                .anyMatch(l -> !l.getId().equals(idPropio) && normalTitulo(l.getTitulo()).equals(tituloNormal))) {
+            return err("Ya existe otro libro " + (fisico ? "físico" : "en línea") + " con el título «" + titulo + "».");
+        }
+
+        Editorial editorial = f.getEditorialId() == null ? null : editoriales.findById(f.getEditorialId()).orElse(null);
+        if (editorial == null) return err("Elige la editorial.");
 
         List<Long> ids = f.getAutores() == null ? List.of() : f.getAutores().stream().distinct().toList();
-        if (ids.isEmpty() || ids.stream().anyMatch(a -> autor(a) == null)) {
+        List<Autor> elegidos = autores.findAllById(ids);
+        if (elegidos.isEmpty() || elegidos.size() != ids.size()) {
             return err("Elige al menos un autor (o «Autor Anónimo» si la obra no tiene).");
         }
-        if (ids.size() > 1 && ids.stream().anyMatch(a -> autor(a).anonimo)) {
+        if (elegidos.size() > 1 && elegidos.stream().anyMatch(Autor::isEsAnonimo)) {
             return err("«Autor Anónimo» no se combina con otros autores.");
         }
+
         if (f.getPaginas() == null || f.getPaginas() <= 0) return err("Las páginas deben ser un número mayor que 0.");
 
-        String isbn = f.getIsbn() == null ? "" : f.getIsbn().replaceAll("[\\s-]", "").toUpperCase(ES);
+        String categoria = limpio(f.getCategoria());
+        if (categoria.isEmpty()) return err("Indica la categoría del libro (por ejemplo: Literatura, Historia, Ciencias).");
+        if (categoria.length() > 60) return err("La categoría es demasiado larga (máximo 60 caracteres).");
+        if (f.getAnio() != null && (f.getAnio() < 1 || f.getAnio() > Year.now().getValue())) {
+            return err("El año de publicación no es válido.");
+        }
+
+        String isbn = VentanillaApoyo.soloIsbn(f.getIsbn());
         if (fisico && isbn.isEmpty()) return err("Todo libro físico necesita su ISBN.");
         if (!isbn.isEmpty()) {
             if (!isbn.matches("^\\d{13}$") && !isbn.matches("^\\d{9}[\\dX]$")) return err("El ISBN debe tener 10 o 13 dígitos.");
-            final String isbnFinal = isbn;
-            if (libros.stream().anyMatch(l -> isbnFinal.equals(l.isbn) && (f.getId() == null || l.id != f.getId()))) {
-                return err("Ya existe otro libro con ese ISBN.");
-            }
+            Libro conEseIsbn = libros.buscarPorIsbnSinGuiones(isbn).orElse(null);
+            if (conEseIsbn != null && !conEseIsbn.getId().equals(idPropio)) return err("Ya existe otro libro con ese ISBN.");
         }
 
         String portada = limpio(f.getPortadaUrl());
@@ -148,174 +182,304 @@ public class AdminCatalogoService {
         if (!fisico && archivo.isEmpty()) return err("Un libro en línea necesita la URL de su archivo.");
         if (archivo.length() > 300) return err("La URL del archivo es demasiado larga (máximo 300 caracteres).");
 
-        LibroSim existente = null;
-        if (f.getId() != null) {
-            existente = libro(f.getId());
-            if (existente == null) return err("No se encontró el libro que intentas editar.");
-            if (!fisico && "FISICO".equals(existente.formato) && ejemplaresDe(existente.id) > 0) {
-                return err("No puedes pasar a «En línea» un libro que ya tiene ejemplares registrados.");
-            }
-        }
+        Libro libro = existente == null ? new Libro() : existente;
+        libro.setTitulo(titulo);
+        libro.setIsbn(isbn.isEmpty() ? null : isbn);
+        libro.setFormato(formato);
+        libro.setEditorial(editorial);
+        libro.setPaginas(f.getPaginas());
+        libro.setCategoria(categoria);
+        libro.setAnioPublicacion(f.getAnio());
+        libro.setPortadaUrl(portada);
+        libro.setArchivoUrl(fisico ? null : archivo);
+        libro.setAutores(new HashSet<>(elegidos));
+        libros.saveAndFlush(libro);
 
-        if (existente == null) {
-            libros.add(new LibroSim(sigLibro, isbn.isEmpty() ? null : isbn, titulo, fisico ? "FISICO" : "EN_LINEA", portada,
-                    fisico ? null : archivo, f.getEditorialId(), f.getPaginas(), (int) (sigLibro % 6) + 1, new ArrayList<>(ids)));
-            sigLibro++;
-            return ok("«" + titulo + "» quedó registrado en el catálogo.");
-        }
-        existente.titulo = titulo;
-        existente.isbn = isbn.isEmpty() ? null : isbn;
-        existente.formato = fisico ? "FISICO" : "EN_LINEA";
-        existente.portada = portada;
-        existente.archivo = fisico ? null : archivo;
-        existente.editorialId = f.getEditorialId();
-        existente.paginas = f.getPaginas();
-        existente.autores = new ArrayList<>(ids);
-        return ok("«" + titulo + "» se actualizó correctamente.");
+        return ok(existente == null ? "«" + titulo + "» quedó registrado en el catálogo."
+                                    : "«" + titulo + "» se actualizó correctamente.");
     }
 
-    public synchronized Resultado eliminarLibro(Long id) {
-        LibroSim l = libro(id);
+    /** Elimina un libro registrado por error. Solo si todavía no tiene ejemplares, reservas ni lecturas. */
+    @Transactional
+    public Resultado eliminarLibro(Long id) {
+        Libro l = id == null ? null : libros.bloquearPorId(id).orElse(null);
         if (l == null) return err("No se encontró el libro.");
-        int n = ejemplaresDe(l.id);
-        if (n > 0) return err("«" + l.titulo + "» tiene " + n + " ejemplares registrados; no se puede eliminar.");
-        libros.remove(l);
-        return ok("«" + l.titulo + "» se eliminó del catálogo.");
+        long copias = ejemplares.countByLibroId(l.getId());
+        if (copias > 0) {
+            return err("«" + l.getTitulo() + "» tiene " + copias + (copias == 1 ? " ejemplar registrado" : " ejemplares registrados")
+                    + "; no se puede eliminar. Elimina primero sus ejemplares (si nunca se prestaron).");
+        }
+        if (reservas.countByLibroId(l.getId()) > 0) {
+            return err("«" + l.getTitulo() + "» tiene reservas en su historial; no se puede eliminar.");
+        }
+        if (lecturas.countByLibroId(l.getId()) > 0) {
+            return err("«" + l.getTitulo() + "» ya fue leído o prestado; no se puede eliminar porque figura en el historial de los lectores.");
+        }
+        String titulo = l.getTitulo();
+        libros.quitarDeFavoritos(l.getId());              // los "favoritos" son solo marcadores: se quitan con el libro
+        libros.delete(l);
+        libros.flush();
+        return ok("«" + titulo + "» se eliminó del catálogo.");
+    }
+
+    // ============================================================== EJEMPLARES
+    public ResumenEjemplares resumenEjemplares() {
+        Stock s = stock();
+        return new ResumenEjemplares(s.total(), s.disponibles(), s.prestados(), s.danados());
+    }
+
+    /** estado: DISPONIBLE | PRESTADO | DANADO | null (todos). q busca en código, título y autores. */
+    public List<AdminCatalogoDto.Ejemplar> ejemplares(String q, String estado) {
+        String texto = CatalogoService.normalizar(q);
+        return ejemplares.findConTodoByOrderByFechaIngresoDesc().stream()
+                .filter(e -> estado == null || estado.isBlank() || e.getEstado().name().equals(estado))
+                .filter(e -> texto.isEmpty() || CatalogoService.normalizar(e.getCodigoBarras() + " "
+                        + e.getLibro().getTitulo() + " " + CatalogoService.autores(e.getLibro().getAutores())).contains(texto))
+                .map(e -> new AdminCatalogoDto.Ejemplar(e.getId(), e.getCodigoBarras(), e.getLibro().getId(),
+                        e.getLibro().getTitulo(), CatalogoService.autores(e.getLibro().getAutores()),
+                        e.getUbicacion().getId(), e.getUbicacion().getEstanteria() + " · " + e.getUbicacion().getSeccion(),
+                        e.getEstado().name(), VentanillaApoyo.nombre(e.getRegistradoPor()),
+                        FECHA_HORA.format(e.getFechaIngreso()).replace(".", ""),
+                        (int) prestamos.countByEjemplarId(e.getId())))
+                .toList();
+    }
+
+    /**
+     * Corrige una copia: su código de barras, su estantería y su estado (DISPONIBLE o DANADO).
+     * Una copia PRESTADO conserva ese estado: solo cambia cuando se registra su devolución en ventanilla.
+     */
+    @Transactional
+    public Resultado guardarEjemplar(Long id, String codigo, Long ubicacionId, String estado) {
+        Ejemplar e = id == null ? null : ejemplares.findById(id).orElse(null);
+        if (e == null) return err("No se encontró el ejemplar.");
+        Long libroId = e.getLibro().getId();
+        libros.bloquearPorId(libroId);                    // se toma el libro: su fila de espera no cambia mientras tanto
+
+        String cod = limpio(codigo).toUpperCase(ES);
+        if (cod.isEmpty()) return err("Escribe el código de barras de la copia.");
+        if (!CODIGO.matcher(cod).matches()) return err("El código solo puede tener letras, números y guiones (de 3 a 30 caracteres).");
+        Ejemplar conEseCodigo = ejemplares.findByCodigoBarras(cod).orElse(null);
+        if (conEseCodigo != null && !conEseCodigo.getId().equals(e.getId())) {
+            return err("El código " + cod + " ya está registrado en otro ejemplar.");
+        }
+
+        Ubicacion ubicacion = ubicacionId == null ? null : ubicaciones.findById(ubicacionId).orElse(null);
+        if (ubicacion == null) return err("Elige la estantería donde se guarda.");
+
+        Ejemplar.Estado actual = e.getEstado();
+        Ejemplar.Estado nuevo = actual;
+        if ("DISPONIBLE".equals(estado)) {
+            nuevo = Ejemplar.Estado.DISPONIBLE;
+        } else if ("DANADO".equals(estado)) {
+            nuevo = Ejemplar.Estado.DANADO;
+        }
+        if (actual == Ejemplar.Estado.PRESTADO) {
+            nuevo = actual;                               // prestado: el estado no se toca desde aquí
+        }
+        if (actual == Ejemplar.Estado.DISPONIBLE && nuevo == Ejemplar.Estado.DANADO && fila.libres(libroId) == 0) {
+            return err("Esa copia está apartada para un lector con reserva (tiene 24 horas para recogerla). "
+                    + "Espera a que la recoja o a que venza la reserva antes de marcarla como dañada.");
+        }
+
+        e.setCodigoBarras(cod);
+        e.setUbicacion(ubicacion);
+        e.setEstado(nuevo);
+        ejemplares.saveAndFlush(e);
+
+        String extra = "";
+        if (actual == Ejemplar.Estado.DANADO && nuevo == Ejemplar.Estado.DISPONIBLE) {
+            // Vuelve al inventario: si había lectores esperando, se le aparta al primero
+            if (!fila.avanzarYListar(libroId).isEmpty()) {
+                extra = " Había fila de espera: quedó apartado para el primer lector (24 horas para recogerlo).";
+            }
+        }
+        return ok("El ejemplar " + cod + " se actualizó correctamente." + extra);
+    }
+
+    /** Elimina una copia registrada por error. Solo si nunca se prestó y no está apartada para una reserva. */
+    @Transactional
+    public Resultado eliminarEjemplar(Long id) {
+        Ejemplar e = id == null ? null : ejemplares.findById(id).orElse(null);
+        if (e == null) return err("No se encontró el ejemplar.");
+        Long libroId = e.getLibro().getId();
+        libros.bloquearPorId(libroId);
+
+        String cod = e.getCodigoBarras();
+        if (e.getEstado() == Ejemplar.Estado.PRESTADO) return err("El ejemplar " + cod + " está prestado; no se puede eliminar.");
+        long veces = prestamos.countByEjemplarId(e.getId());
+        if (veces > 0) {
+            return err("El ejemplar " + cod + " ya se prestó " + veces + (veces == 1 ? " vez" : " veces")
+                    + "; no se puede eliminar porque figura en el historial. Si ya no sirve, márcalo como dañado.");
+        }
+        if (e.getEstado() == Ejemplar.Estado.DISPONIBLE && fila.libres(libroId) == 0) {
+            return err("Esa copia está apartada para un lector con reserva; no se puede eliminar por ahora.");
+        }
+        ejemplares.delete(e);
+        ejemplares.flush();
+        return ok("El ejemplar " + cod + " se eliminó.");
     }
 
     // ============================================================== EDITORIALES
-    public synchronized List<Editorial> editoriales() {
-        return editoriales.stream().sorted(Comparator.comparing((EditorialSim e) -> e.nombre, String.CASE_INSENSITIVE_ORDER))
-                .map(e -> new Editorial(e.id, e.nombre, (int) libros.stream().filter(l -> l.editorialId == e.id).count())).toList();
+    public List<AdminCatalogoDto.Editorial> editoriales() {
+        Map<Long, Integer> librosDe = new HashMap<>();
+        for (Libro l : libros.findConAutoresByOrderByIdDesc()) {
+            if (l.getEditorial() != null) {
+                librosDe.merge(l.getEditorial().getId(), 1, Integer::sum);
+            }
+        }
+        return editoriales.findAllByOrderByNombreAsc().stream()
+                .map(e -> new AdminCatalogoDto.Editorial(e.getId(), e.getNombre(), librosDe.getOrDefault(e.getId(), 0)))
+                .toList();
     }
 
-    public synchronized Resultado guardarEditorial(Long id, String nombre) {
+    @Transactional
+    public Resultado guardarEditorial(Long id, String nombre) {
         String n = limpio(nombre);
         if (n.isEmpty()) return err("Escribe el nombre de la editorial.");
         if (n.length() > 150) return err("El nombre es demasiado largo (máximo 150 caracteres).");
-        if (editoriales.stream().anyMatch(e -> e.nombre.equalsIgnoreCase(n) && (id == null || e.id != id))) {
-            return err("Ya existe una editorial con ese nombre.");
-        }
+        Editorial repetida = editoriales.findFirstByNombreIgnoreCase(n).orElse(null);
+        if (repetida != null && !repetida.getId().equals(id)) return err("Ya existe una editorial con ese nombre.");
+
         if (id == null) {
-            editoriales.add(new EditorialSim(sigEditorial++, n));
+            Editorial nueva = new Editorial();
+            nueva.setNombre(n);
+            editoriales.save(nueva);
             return ok("La editorial «" + n + "» quedó registrada.");
         }
-        EditorialSim e = editoriales.stream().filter(x -> x.id == id).findFirst().orElse(null);
+        Editorial e = editoriales.findById(id).orElse(null);
         if (e == null) return err("No se encontró la editorial.");
-        e.nombre = n;
+        e.setNombre(n);
         return ok("La editorial se actualizó correctamente.");
     }
 
-    public synchronized Resultado eliminarEditorial(Long id) {
-        EditorialSim e = editorial(id);
+    @Transactional
+    public Resultado eliminarEditorial(Long id) {
+        Editorial e = id == null ? null : editoriales.findById(id).orElse(null);
         if (e == null) return err("No se encontró la editorial.");
-        long n = libros.stream().filter(l -> l.editorialId == e.id).count();
-        if (n > 0) return err("«" + e.nombre + "» tiene " + n + " libros asociados; no se puede eliminar.");
-        editoriales.remove(e);
-        return ok("La editorial «" + e.nombre + "» se eliminó.");
+        long n = libros.countByEditorialId(e.getId());
+        if (n > 0) return err("«" + e.getNombre() + "» tiene " + n + (n == 1 ? " libro asociado" : " libros asociados") + "; no se puede eliminar.");
+        String nombre = e.getNombre();
+        editoriales.delete(e);
+        return ok("La editorial «" + nombre + "» se eliminó.");
     }
 
     // ================================================================== AUTORES
-    public synchronized List<Autor> autores() {
-        return autores.stream().sorted(Comparator.comparing((AutorSim a) -> !a.anonimo)
-                        .thenComparing(a -> a.nombre, String.CASE_INSENSITIVE_ORDER))
-                .map(a -> new Autor(a.id, a.nombre, a.anonimo, (int) libros.stream().filter(l -> l.autores.contains(a.id)).count())).toList();
+    public List<AdminCatalogoDto.Autor> autores() {
+        Map<Long, Integer> librosDe = new HashMap<>();
+        for (Libro l : libros.findConAutoresByOrderByIdDesc()) {
+            for (Autor a : l.getAutores()) {
+                librosDe.merge(a.getId(), 1, Integer::sum);
+            }
+        }
+        return autores.findAll().stream()
+                .sorted(Comparator.comparing((Autor a) -> !a.isEsAnonimo())
+                        .thenComparing(a -> CatalogoService.normalizar(a.getNombre())))
+                .map(a -> new AdminCatalogoDto.Autor(a.getId(), a.getNombre(), a.isEsAnonimo(), librosDe.getOrDefault(a.getId(), 0)))
+                .toList();
     }
 
-    public synchronized Resultado guardarAutor(Long id, String nombre) {
+    @Transactional
+    public Resultado guardarAutor(Long id, String nombre) {
         String n = limpio(nombre);
         if (n.isEmpty()) return err("Escribe el nombre del autor.");
         if (n.length() > 150) return err("El nombre es demasiado largo (máximo 150 caracteres).");
         if (n.equalsIgnoreCase(ANONIMO)) return err("«" + ANONIMO + "» es un registro del sistema para obras sin autor.");
-        if (autores.stream().anyMatch(a -> a.nombre.equalsIgnoreCase(n) && (id == null || a.id != id))) {
-            return err("Ya existe un autor con ese nombre.");
-        }
+        Autor repetido = autores.findFirstByNombreIgnoreCase(n).orElse(null);
+        if (repetido != null && !repetido.getId().equals(id)) return err("Ya existe un autor con ese nombre.");
+
         if (id == null) {
-            autores.add(new AutorSim(sigAutor++, n, false));
+            Autor nuevo = new Autor();
+            nuevo.setNombre(n);
+            autores.save(nuevo);
             return ok("El autor «" + n + "» quedó registrado.");
         }
-        AutorSim a = autor(id);
+        Autor a = autores.findById(id).orElse(null);
         if (a == null) return err("No se encontró el autor.");
-        if (a.anonimo) return err("«" + ANONIMO + "» es un registro del sistema y no se puede editar.");
-        a.nombre = n;
+        if (a.isEsAnonimo()) return err("«" + ANONIMO + "» es un registro del sistema y no se puede editar.");
+        a.setNombre(n);
         return ok("El autor se actualizó correctamente.");
     }
 
-    public synchronized Resultado eliminarAutor(Long id) {
-        AutorSim a = autor(id);
+    @Transactional
+    public Resultado eliminarAutor(Long id) {
+        Autor a = id == null ? null : autores.findById(id).orElse(null);
         if (a == null) return err("No se encontró el autor.");
-        if (a.anonimo) return err("«" + ANONIMO + "» es un registro del sistema y no se puede eliminar.");
-        long n = libros.stream().filter(l -> l.autores.contains(a.id)).count();
-        if (n > 0) return err("«" + a.nombre + "» tiene " + n + " libros asociados; no se puede eliminar.");
-        autores.remove(a);
-        return ok("El autor «" + a.nombre + "» se eliminó.");
+        if (a.isEsAnonimo()) return err("«" + ANONIMO + "» es un registro del sistema y no se puede eliminar.");
+        long n = libros.countByAutoresId(a.getId());
+        if (n > 0) return err("«" + a.getNombre() + "» tiene " + n + (n == 1 ? " libro asociado" : " libros asociados") + "; no se puede eliminar.");
+        String nombre = a.getNombre();
+        autores.delete(a);
+        return ok("El autor «" + nombre + "» se eliminó.");
     }
 
     // ============================================================== UBICACIONES
-    public synchronized List<Ubicacion> ubicaciones() {
-        return ubicaciones.stream().sorted(Comparator.comparing((UbicSim u) -> u.estanteria))
-                .map(u -> new Ubicacion(u.id, u.estanteria, u.seccion, (int) ejemplares.stream().filter(e -> e.ubicacionId() == u.id).count())).toList();
+    public List<AdminCatalogoDto.Ubicacion> ubicaciones() {
+        Map<Long, Integer> copiasEn = new HashMap<>();
+        for (Ejemplar e : ejemplares.findConTodoByOrderByFechaIngresoDesc()) {
+            copiasEn.merge(e.getUbicacion().getId(), 1, Integer::sum);
+        }
+        return ubicaciones.findAll().stream()
+                .sorted(Comparator.comparing(Ubicacion::getEstanteria).thenComparing(Ubicacion::getSeccion))
+                .map(u -> new AdminCatalogoDto.Ubicacion(u.getId(), u.getEstanteria(), u.getSeccion(), copiasEn.getOrDefault(u.getId(), 0)))
+                .toList();
     }
 
-    public synchronized List<String> secciones() {
-        return ubicaciones.stream().map(u -> u.seccion).distinct().sorted().collect(Collectors.toList());
+    public List<String> secciones() {
+        return ubicaciones.findAll().stream().map(Ubicacion::getSeccion).distinct().sorted().toList();
     }
 
-    public synchronized Resultado guardarUbicacion(Long id, String estanteria, String seccion) {
+    @Transactional
+    public Resultado guardarUbicacion(Long id, String estanteria, String seccion) {
         String e = limpio(estanteria).toUpperCase(ES);
         String s = limpio(seccion);
         if (e.isEmpty() || s.isEmpty()) return err("Indica la estantería y la sección.");
         if (e.length() > 30 || s.length() > 60) return err("La estantería admite hasta 30 caracteres y la sección hasta 60.");
-        if (ubicaciones.stream().anyMatch(u -> u.estanteria.equalsIgnoreCase(e) && u.seccion.equalsIgnoreCase(s) && (id == null || u.id != id))) {
-            return err("Esa estantería ya existe en esa sección.");
-        }
+        boolean repetida = ubicaciones.findAll().stream().anyMatch(u -> u.getEstanteria().equalsIgnoreCase(e)
+                && u.getSeccion().equalsIgnoreCase(s) && !u.getId().equals(id));
+        if (repetida) return err("Esa estantería ya existe en esa sección.");
+
         if (id == null) {
-            ubicaciones.add(new UbicSim(sigUbicacion++, e, s));
+            Ubicacion nueva = new Ubicacion();
+            nueva.setEstanteria(e);
+            nueva.setSeccion(s);
+            ubicaciones.save(nueva);
             return ok("La ubicación " + e + " · " + s + " quedó registrada.");
         }
-        UbicSim u = ubicaciones.stream().filter(x -> x.id == id).findFirst().orElse(null);
+        Ubicacion u = ubicaciones.findById(id).orElse(null);
         if (u == null) return err("No se encontró la ubicación.");
-        u.estanteria = e;
-        u.seccion = s;
+        u.setEstanteria(e);
+        u.setSeccion(s);
         return ok("La ubicación se actualizó correctamente.");
     }
 
-    public synchronized Resultado eliminarUbicacion(Long id) {
-        UbicSim u = ubicaciones.stream().filter(x -> x.id == id).findFirst().orElse(null);
+    @Transactional
+    public Resultado eliminarUbicacion(Long id) {
+        Ubicacion u = id == null ? null : ubicaciones.findById(id).orElse(null);
         if (u == null) return err("No se encontró la ubicación.");
-        long n = ejemplares.stream().filter(e -> e.ubicacionId() == u.id).count();
-        if (n > 0) return err("En " + u.estanteria + " · " + u.seccion + " hay " + n + " ejemplares; no se puede eliminar.");
-        ubicaciones.remove(u);
+        long n = ejemplares.countByUbicacionId(u.getId());
+        if (n > 0) return err("En " + u.getEstanteria() + " · " + u.getSeccion() + " hay " + n + (n == 1 ? " ejemplar" : " ejemplares") + "; no se puede eliminar.");
+        ubicaciones.delete(u);
         return ok("La ubicación se eliminó.");
     }
 
     // ------------------------------------------------------------------ helpers
-    private Libro aDto(LibroSim l) {
-        int total = ejemplaresDe(l.id);
-        int disp = (int) ejemplares.stream().filter(e -> e.libroId() == l.id && "DISPONIBLE".equals(e.estado())).count();
-        String nombres = l.autores.stream().map(a -> autor(a).nombre).collect(Collectors.joining(", "));
-        return new Libro(l.id, l.isbn, l.titulo, l.editorialId, editorial(l.editorialId).nombre, nombres, List.copyOf(l.autores),
-                l.paginas, "FISICO".equals(l.formato), l.formato, l.portada, l.archivo, disp, total, l.tono);
+    /** stock: por libro, [0] = copias que se pueden ofrecer ahora, [1] = copias totales sin las dañadas. */
+    private AdminCatalogoDto.Libro aDto(Libro l, Map<Long, int[]> stock) {
+        int[] s = stock.getOrDefault(l.getId(), new int[] { 0, 0 });
+        List<Long> autorIds = new ArrayList<>(l.getAutores().stream().map(Autor::getId).sorted().toList());
+        return new AdminCatalogoDto.Libro(l.getId(), l.getIsbn(), l.getTitulo(),
+                l.getEditorial() == null ? null : l.getEditorial().getId(), nombreEditorial(l),
+                CatalogoService.autores(l.getAutores()), autorIds, l.getPaginas(), l.getFormato() == Libro.Formato.FISICO,
+                l.getFormato().name(), l.getPortadaUrl(), l.getArchivoUrl(), s[0], s[1], (int) (l.getId() % TONOS) + 1,
+                l.getCategoria(), l.getAnioPublicacion());
     }
 
-    private int ejemplaresDe(long libroId) {
-        return (int) ejemplares.stream().filter(e -> e.libroId() == libroId).count();
+    private static String nombreEditorial(Libro l) {
+        return l.getEditorial() == null ? "" : l.getEditorial().getNombre();
     }
 
-    private int contar(String estado) {
-        return (int) ejemplares.stream().filter(e -> estado.equals(e.estado())).count();
-    }
-
-    private LibroSim libro(long id) {
-        return libros.stream().filter(l -> l.id == id).findFirst().orElse(null);
-    }
-
-    private EditorialSim editorial(long id) {
-        return editoriales.stream().filter(e -> e.id == id).findFirst().orElse(null);
-    }
-
-    private AutorSim autor(long id) {
-        return autores.stream().filter(a -> a.id == id).findFirst().orElse(null);
+    private static String normalTitulo(String titulo) {
+        return CatalogoService.normalizar(titulo).replaceAll("\\s+", " ");
     }
 
     private static String limpio(String s) {

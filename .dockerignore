@@ -1,0 +1,13 @@
+# Lo que NO se envía a Docker al construir la imagen
+.git
+.github
+.vscode
+.idea
+target
+uploads
+.env
+.env.*
+!.env.example
+*.md
+*.sql
+*.zip

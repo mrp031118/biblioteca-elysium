@@ -1,41 +1,47 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
 <head th:replace="~{fragments/head :: head('Próximamente')}"></head>
-<body class="lector adm">
+<body class="lector recepcion admin">
 <link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
 <link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
 
-<div class="adm-app">
+<div class="lector-app">
 
     <aside th:replace="~{fragments/admin :: menu(${activo})}"></aside>
 
-    <div class="adm-principal">
+    <div class="lector-principal">
         <header th:replace="~{fragments/admin :: barra(${titulo})}"></header>
 
-        <main class="adm-contenido">
-            <section class="adm-cab">
+        <main class="lcontenido">
+            <section class="lcabecera">
                 <div>
-                    <p class="adm-sobre">Administración · Próxima fase</p>
-                    <h1 class="adm-titulo" th:text="${titulo}">Gestión de personal</h1>
-                    <p class="adm-sub" th:text="${descripcion}">Descripción del módulo.</p>
+                    <p class="sobretitulo">Administración · Próxima fase</p>
+                    <h1 class="ltitulo" th:text="${titulo}">Gestión de personal</h1>
+                    <p class="lsub" th:text="${descripcion}">Descripción del módulo.</p>
                 </div>
             </section>
 
-            <article class="adm-card">
-                <div class="adm-vacio">
+            <article class="lcard">
+                <div class="lvacio">
                     <i class="bi bi-hammer"></i>
                     <p style="margin-top:12px"><strong th:text="${titulo}">Módulo</strong> se desarrollará en la siguiente fase.<br>
                         El acceso ya está en el menú para que la navegación quede completa.</p>
-                    <a class="adm-btn adm-btn--claro adm-btn--chico" th:href="@{/admin}">Volver a la vista general <i class="bi bi-arrow-right"></i></a>
+                    <a class="boton boton--secundario rboton" th:href="@{/admin}">Volver a la vista general <i class="bi bi-arrow-right"></i></a>
                 </div>
             </article>
         </main>
     </div>
 </div>
 
-<div class="adm-velo" data-adm-cerrar></div>
+<div class="lector-velo" data-menu-cerrar></div>
 
 <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
 <script th:src="@{/js/admin.js}"></script>
 </body>
 </html>

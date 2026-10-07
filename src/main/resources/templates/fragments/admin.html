@@ -1,62 +1,142 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
+
 <body>
 
-<!-- ================= Barra lateral del Administrador (5 módulos) =================
+    <!-- =====================================================================
+     MENÚ LATERAL DEL ADMINISTRADOR  (misma estructura que recepción y lector)
      Uso: <aside th:replace="~{fragments/admin :: menu('dashboard')}"></aside>
-     Claves: dashboard, reportes, libros, editoriales, autores, ubicaciones, personal, turnos, cuentas -->
-<aside class="adm-menu" th:fragment="menu(activo)">
-    <a class="adm-marca" th:href="@{/admin}">
-        <span class="adm-marca__logo"><i class="bi bi-collection"></i></span>
-        <span><strong>Biblioteca Nacional</strong><small>Patrimonio que nos une</small></span>
-    </a>
+     "activo" puede ser: dashboard, reportes, libros, ejemplares, editoriales, autores, ubicaciones, personal, turnos, cuentas
+     ===================================================================== -->
+    <aside class="lmenu" th:fragment="menu(activo)">
 
-    <div class="adm-espacio">
-        <span class="adm-espacio__icono"><i class="bi bi-collection"></i></span>
-        <span><small>Espacio de trabajo</small><strong>Administrador</strong></span>
-        <i class="bi bi-chevron-down"></i>
-    </div>
+        <a class="marca lmenu__marca" th:href="@{/}">
+            <img class="marca__logo" th:src="@{/img/logo.png}" alt="Logo de la Biblioteca Nacional">
+        </a>
 
-    <nav class="adm-nav" aria-label="Menú del administrador">
-        <p class="adm-grupo">General</p>
-        <a class="adm-item" th:href="@{/admin}" th:classappend="${activo == 'dashboard'} ? 'activo'"><i class="bi bi-grid"></i> Vista general</a>
-        <a class="adm-item" th:href="@{/admin/reportes}" th:classappend="${activo == 'reportes'} ? 'activo'"><i class="bi bi-bar-chart"></i> Reportes y análisis</a>
+        <!-- Espacio de trabajo: si el usuario tiene más de un rol, se puede cambiar -->
+        <div class="lespacio">
+            <div class="lespacio__tarjeta" th:if="${#lists.size(adminPerfil.roles) <= 1}">
+                <span class="lespacio__icono"><i class="bi bi-shield-lock"></i></span>
+                <span class="lespacio__texto">
+                    <small>Espacio de trabajo</small>
+                    <strong>Administrador</strong>
+                </span>
+            </div>
 
-        <p class="adm-grupo">Gestión de catálogo</p>
-        <a class="adm-item" th:href="@{/admin/catalogo}" th:classappend="${activo == 'libros'} ? 'activo'"><i class="bi bi-book"></i> Gestionar libros</a>
-        <a class="adm-item" th:href="@{/admin/editoriales}" th:classappend="${activo == 'editoriales'} ? 'activo'"><i class="bi bi-journal-bookmark"></i> Editoriales</a>
-        <a class="adm-item" th:href="@{/admin/autores}" th:classappend="${activo == 'autores'} ? 'activo'"><i class="bi bi-people"></i> Autores</a>
-        <a class="adm-item" th:href="@{/admin/ubicaciones}" th:classappend="${activo == 'ubicaciones'} ? 'activo'"><i class="bi bi-geo-alt"></i> Ubicaciones</a>
-
-        <p class="adm-grupo">Gestión del equipo</p>
-        <a class="adm-item" th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'activo'"><i class="bi bi-person-badge"></i> Gestión de personal</a>
-        <a class="adm-item" th:href="@{/admin/turnos}" th:classappend="${activo == 'turnos'} ? 'activo'"><i class="bi bi-clock"></i> Gestión de turnos</a>
-        <a class="adm-item" th:href="@{/admin/cuentas}" th:classappend="${activo == 'cuentas'} ? 'activo'"><i class="bi bi-shield-check"></i> Supervisión de cuentas</a>
-    </nav>
-
-    <div class="adm-ayuda">
-        <i class="bi bi-question-circle"></i>
-        <h4>¿Necesitas ayuda?</h4>
-        <p>Estamos aquí para ayudarte con lo que necesites.</p>
-        <a href="#">Contactar soporte <i class="bi bi-arrow-right"></i></a>
-    </div>
-</aside>
-
-<!-- ================= Barra superior =================
-     Uso: <header th:replace="~{fragments/admin :: barra('Panorama general')}"></header> -->
-<header class="adm-barra" th:fragment="barra(titulo)">
-    <button type="button" class="adm-burger" data-adm-menu aria-label="Abrir el menú"><i class="bi bi-list"></i></button>
-    <div class="adm-migas"><span>Biblioteca Nacional</span><i class="bi bi-chevron-right"></i><strong th:text="${titulo}">Vista general</strong></div>
-    <div class="adm-barra__der">
-        <span class="adm-fecha"><i class="bi bi-calendar3"></i> <span th:text="${hoyTexto}">4 de octubre de 2026</span></span>
-        <a class="adm-campana" href="#" aria-label="Notificaciones" data-avisos-campana><i class="bi bi-bell"></i></a>
-        <div class="adm-usuario">
-            <span class="adm-usuario__avatar">AD</span>
-            <span><strong>Administración</strong><small>Administrador</small></span>
-            <i class="bi bi-chevron-down"></i>
+            <div class="dropdown" th:if="${#lists.size(adminPerfil.roles) > 1}">
+                <button type="button" class="lespacio__tarjeta lespacio__tarjeta--boton" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    <span class="lespacio__icono"><i class="bi bi-shield-lock"></i></span>
+                    <span class="lespacio__texto">
+                        <small>Espacio de trabajo</small>
+                        <strong>Administrador</strong>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <ul class="dropdown-menu lmenu-desplegable">
+                    <li th:each="rol : ${adminPerfil.roles}">
+                        <a class="dropdown-item"
+                            th:href="${rol == 'Lector'} ? @{/lector} : (${rol == 'Recepcionista'} ? @{/recepcion} : @{/admin})"
+                            th:text="${rol}">Administrador</a>
+                    </li>
+                </ul>
+            </div>
         </div>
-    </div>
-</header>
+
+        <nav class="lnav" aria-label="Menú del administrador">
+            <p class="lnav__titulo">General</p>
+            <a class="lnav__item" th:href="@{/admin}" th:classappend="${activo == 'dashboard'} ? 'activo'">
+                <i class="bi bi-grid"></i><span>Vista general</span></a>
+            <a class="lnav__item" th:href="@{/admin/reportes}" th:classappend="${activo == 'reportes'} ? 'activo'">
+                <i class="bi bi-bar-chart"></i><span>Reportes y análisis</span></a>
+
+            <p class="lnav__titulo">Gestión de catálogo</p>
+            <a class="lnav__item" th:href="@{/admin/catalogo}" th:classappend="${activo == 'libros'} ? 'activo'">
+                <i class="bi bi-book"></i><span>Gestionar libros</span></a>
+            <a class="lnav__item" th:href="@{/admin/ejemplares}" th:classappend="${activo == 'ejemplares'} ? 'activo'">
+                <i class="bi bi-upc-scan"></i><span>Ejemplares</span></a>
+            <a class="lnav__item" th:href="@{/admin/editoriales}"
+                th:classappend="${activo == 'editoriales'} ? 'activo'">
+                <i class="bi bi-journal-bookmark"></i><span>Editoriales</span></a>
+            <a class="lnav__item" th:href="@{/admin/autores}" th:classappend="${activo == 'autores'} ? 'activo'">
+                <i class="bi bi-people"></i><span>Autores</span></a>
+            <a class="lnav__item" th:href="@{/admin/ubicaciones}"
+                th:classappend="${activo == 'ubicaciones'} ? 'activo'">
+                <i class="bi bi-geo-alt"></i><span>Ubicaciones</span></a>
+
+            <p class="lnav__titulo">Gestión del equipo</p>
+            <a class="lnav__item" th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'activo'">
+                <i class="bi bi-person-badge"></i><span>Gestión de personal</span></a>
+            <a class="lnav__item" th:href="@{/admin/turnos}" th:classappend="${activo == 'turnos'} ? 'activo'">
+                <i class="bi bi-clock"></i><span>Gestión de turnos</span></a>
+            <a class="lnav__item" th:href="@{/admin/cuentas}" th:classappend="${activo == 'cuentas'} ? 'activo'">
+                <i class="bi bi-shield-check"></i><span>Supervisión de cuentas</span></a>
+        </nav>
+
+        <div class="lmenu__pie">
+            <div class="layuda">
+                <i class="bi bi-question-circle"></i>
+                <h3>¿Necesitas ayuda?</h3>
+                <p>Estamos aquí para ayudarte con lo que necesites.</p>
+                <a class="enlace-flecha" th:href="@{/nosotros}">Contactar soporte <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <a class="lvolver" th:href="@{/}"><i class="bi bi-box-arrow-left"></i><span>Volver al sitio
+                    público</span></a>
+        </div>
+    </aside>
+
+
+    <!-- =====================================================================
+     BARRA SUPERIOR DEL ADMINISTRADOR  (misma estructura que recepción y lector)
+     Uso: <header th:replace="~{fragments/admin :: barra('Vista general')}"></header>
+     ===================================================================== -->
+    <header class="lbarra" th:fragment="barra(pagina)">
+
+        <button type="button" class="lbarra__menu" data-menu-abrir aria-label="Abrir menú">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <nav class="lbarra__migas" aria-label="Ruta de navegación">
+            <a th:href="@{/}">Biblioteca Nacional</a>
+            <i class="bi bi-chevron-right"></i>
+            <strong th:text="${pagina}">Vista general</strong>
+        </nav>
+
+        <div class="lbarra__der">
+            <span class="lbarra__fecha"><i class="bi bi-calendar3"></i> <span th:text="${hoyTexto}">7 de octubre de
+                    2026</span></span>
+
+            <!-- Campana: mensajes emergentes (los arma /js/interfaz.js). El administrador aún no genera avisos. -->
+            <button type="button" class="lbarra__campana" data-avisos-campana aria-label="Avisos">
+                <i class="bi bi-bell"></i>
+            </button>
+            <ul hidden data-avisos></ul>
+
+            <span class="lbarra__sep"></span>
+
+            <!-- Usuario -->
+            <div class="dropdown">
+                <button type="button" class="lbarra__usuario" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="lbarra__avatar" th:text="${adminPerfil.iniciales}">AD</span>
+                    <span class="lbarra__datos">
+                        <strong th:text="${adminPerfil.nombreCompleto}">Administrador Principal</strong>
+                        <small>Administrador</small>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end lmenu-desplegable">
+                    <li>
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Cerrar
+                                sesión</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
 
 </body>
+
 </html>

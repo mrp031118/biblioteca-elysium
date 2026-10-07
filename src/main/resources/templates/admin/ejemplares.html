@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Ejemplares')}"></head>
+<body class="lector recepcion admin">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/admin :: menu('ejemplares')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/admin :: barra('Ejemplares')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Administración · Catálogo</p>
+                    <h1 class="ltitulo">Ejemplares</h1>
+                    <p class="lsub">Corrige el código de barras o la estantería de una copia, márcala como dañada o elimina la que se registró por error. Las copias nuevas se registran en ventanilla.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-upc-scan"></i></span>
+                    <span class="lstat__etiqueta">Ejemplares registrados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.total, 2)}">12</strong>
+                    <small>Copias físicas en total</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-check-circle"></i></span>
+                    <span class="lstat__etiqueta">Disponibles</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.disponibles, 2)}">08</strong>
+                    <small th:text="${resumen.prestados} + (${resumen.prestados == 1} ? ' prestado' : ' prestados')">3 prestados</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-bandaid"></i></span>
+                    <span class="lstat__etiqueta">Dañados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.danados, 2)}">01</strong>
+                    <small>Fuera del inventario</small>
+                </article>
+            </section>
+
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Últimos ingresos primero</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Copias registradas</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(ejemplares)} + (${#lists.size(ejemplares)} == 1 ? ' ejemplar' : ' ejemplares')">12 ejemplares</span>
+                </header>
+
+                <form class="rbuscar" style="margin-top:20px" th:action="@{/admin/ejemplares}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="estado" th:if="${estado != null}" th:value="${estado}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" th:value="${q}"
+                               placeholder="Buscar por código, título o autor…" aria-label="Buscar ejemplares">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/admin/ejemplares(estado=${estado})}">Limpiar</a>
+                    </div>
+                </form>
+
+                <nav class="ifiltros" aria-label="Filtrar por estado">
+                    <a th:href="@{/admin/ejemplares(q=${q})}" th:classappend="${estado == null} ? 'activo'">Todos</a>
+                    <a th:href="@{/admin/ejemplares(q=${q}, estado='DISPONIBLE')}" th:classappend="${estado == 'DISPONIBLE'} ? 'activo'">Disponibles</a>
+                    <a th:href="@{/admin/ejemplares(q=${q}, estado='PRESTADO')}" th:classappend="${estado == 'PRESTADO'} ? 'activo'">Prestados</a>
+                    <a th:href="@{/admin/ejemplares(q=${q}, estado='DANADO')}" th:classappend="${estado == 'DANADO'} ? 'activo'">Dañados</a>
+                </nav>
+
+                <div class="mscroll" th:if="${!ejemplares.isEmpty()}">
+                    <table class="mtabla">
+                        <thead>
+                        <tr><th>Código</th><th>Libro</th><th>Ubicación</th><th>Estado</th><th>Ingresó</th><th class="mnum">Préstamos</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e : ${ejemplares}">
+                            <td><strong th:text="${e.codigo}">BIB-000001</strong></td>
+                            <td><strong th:text="${e.libro}">Cien años de soledad</strong>
+                                <small th:text="${e.autores}">Gabriel García Márquez</small></td>
+                            <td th:text="${e.ubicacion}">A-1 · Literatura</td>
+                            <td>
+                                <span class="mbadge mbadge--aldia" th:if="${e.estado == 'DISPONIBLE'}">Disponible</span>
+                                <span class="mbadge mbadge--info" th:if="${e.estado == 'PRESTADO'}">Prestado</span>
+                                <span class="mbadge mbadge--bloqueado" th:if="${e.estado == 'DANADO'}">Dañado</span>
+                            </td>
+                            <td><span th:text="${e.registradoPor}">Ana Castillo</span>
+                                <small th:text="${e.ingresoTexto}">5 oct 2026, 10:15</small></td>
+                            <td class="mnum" th:text="${e.veces}">2</td>
+                            <td>
+                                <div class="adm-acciones">
+                                    <button type="button" class="adm-icono js-editar" data-modal="#modalForm" title="Corregir" aria-label="Corregir ejemplar"
+                                            th:attr="data-campo-id=${e.id}, data-campo-codigo=${e.codigo}, data-campo-ubicacion-id=${e.ubicacionId},
+                                                     data-campo-estado=${e.estado}, data-campo-libro-texto=${e.libro}"><i class="bi bi-pencil"></i></button>
+                                    <!-- Solo se puede eliminar una copia que nunca se prestó -->
+                                    <button type="button" class="adm-icono adm-icono--peligro js-eliminar" data-modal="#modalEliminar" title="Eliminar" aria-label="Eliminar ejemplar"
+                                            th:if="${e.veces == 0 and !e.prestado()}"
+                                            th:attr="data-action=@{/admin/ejemplares/{id}/eliminar(id=${e.id})}, data-nombre=${e.codigo} + ' · ' + ${e.libro}"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="lvacio" th:if="${ejemplares.isEmpty()}"><i class="bi bi-upc-scan"></i><p>No hay ejemplares con esa búsqueda.</p></div>
+
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Una copia que ya se prestó alguna vez no se elimina, porque figura en el historial de préstamos: si ya no sirve, márcala como dañada.</p>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: corregir ejemplar ===================== -->
+<div class="modal fade vmodal" id="modalForm" tabindex="-1" aria-labelledby="modalFormTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Catálogo</p>
+                    <h2 class="lcard__titulo" id="modalFormTitulo" data-modal-titulo data-nuevo="Corregir ejemplar" data-editar="Corregir ejemplar">Corregir ejemplar</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form th:action="@{/admin/ejemplares/guardar}" method="post" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" name="id">
+
+                    <div class="icampo">
+                        <label for="libroTexto">Libro</label>
+                        <input class="icontrol" type="text" id="libroTexto" name="libroTexto" readonly tabindex="-1">
+                        <p class="iayuda">El libro de una copia no se cambia. Si se registró en el libro equivocado, elimínala y regístrala de nuevo en ventanilla.</p>
+                    </div>
+
+                    <div class="icampo">
+                        <label for="codigo">Código de barras</label>
+                        <input class="icontrol" type="text" id="codigo" name="codigo" maxlength="30" required placeholder="Ej. BIB-000013">
+                    </div>
+
+                    <div class="icampo">
+                        <label for="ubicacionId">Estantería</label>
+                        <select class="icontrol" id="ubicacionId" name="ubicacionId" required>
+                            <option th:each="u : ${ubicaciones}" th:value="${u.id}" th:text="${u.estanteria} + ' · ' + ${u.seccion}">A-1 · Literatura</option>
+                        </select>
+                    </div>
+
+                    <div class="icampo">
+                        <label for="estado">Estado</label>
+                        <select class="icontrol" id="estado" name="estado">
+                            <option value="DISPONIBLE">Disponible</option>
+                            <option value="DANADO">Dañado (fuera del inventario)</option>
+                            <option value="PRESTADO" disabled>Prestado (solo cambia al devolverlo en ventanilla)</option>
+                        </select>
+                        <p class="iayuda">Si la copia está prestada, su estado no se puede cambiar aquí; el código y la estantería sí.</p>
+                    </div>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario">Guardar cambios <i class="bi bi-check2"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Ventana: confirmar eliminación ===================== -->
+<div class="modal fade vmodal" id="modalEliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo">Eliminar ejemplar</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/admin/ejemplares/0/eliminar}">
+                <div class="modal-body">
+                    <p class="adm-confirmar">¿Eliminar <strong data-eliminar-nombre>este ejemplar</strong>? Esta acción no se puede deshacer.
+                        Úsala solo para una copia que se registró por error.</p>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

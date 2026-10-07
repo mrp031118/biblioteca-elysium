@@ -23,10 +23,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.biblioteca.web.dto.CobroMultaRegistradoDto;
+import com.biblioteca.web.dto.AdminCatalogoDto;
+import com.biblioteca.web.dto.AdminCatalogoDto.LibroForm;
 import com.biblioteca.web.dto.DevolucionRegistradaDto;
 import com.biblioteca.web.dto.PrestamoListaDto;
 import com.biblioteca.web.dto.VerificacionPrestamoDto;
 import com.biblioteca.web.entity.Ejemplar;
+import com.biblioteca.web.entity.Autor;
+import com.biblioteca.web.entity.Editorial;
 import com.biblioteca.web.entity.Libro;
 import com.biblioteca.web.entity.Multa;
 import com.biblioteca.web.entity.Prestamo;
@@ -35,6 +39,8 @@ import com.biblioteca.web.entity.Rol;
 import com.biblioteca.web.entity.Ubicacion;
 import com.biblioteca.web.entity.Usuario;
 import com.biblioteca.web.repository.EjemplarRepository;
+import com.biblioteca.web.repository.AutorRepository;
+import com.biblioteca.web.repository.EditorialRepository;
 import com.biblioteca.web.repository.LibroRepository;
 import com.biblioteca.web.repository.MultaRepository;
 import com.biblioteca.web.repository.PrestamoRepository;
@@ -44,6 +50,7 @@ import com.biblioteca.web.repository.UbicacionRepository;
 import com.biblioteca.web.repository.UsuarioRepository;
 import com.biblioteca.web.security.UsuarioPrincipal;
 import com.biblioteca.web.service.DevolucionVentanillaService;
+import com.biblioteca.web.service.AdminCatalogoService;
 import com.biblioteca.web.service.InventarioVentanillaService;
 import com.biblioteca.web.service.LectorService;
 import com.biblioteca.web.service.MultaVentanillaService;
@@ -93,6 +100,9 @@ class ReglasDeNegocioTests {
     @Autowired private DevolucionVentanillaService devolucionService;
     @Autowired private MultaVentanillaService multaService;
     @Autowired private LectorService lectorService;
+    @Autowired private AdminCatalogoService adminCatalogo;
+    @Autowired private EditorialRepository editoriales;
+    @Autowired private AutorRepository autores;
     @Autowired private PrestamosConsultaService consultaPrestamos;
     @Autowired private InventarioVentanillaService inventarioService;
     @Autowired private ReglasAutomaticasService reglas;
@@ -561,6 +571,92 @@ class ReglasDeNegocioTests {
         assertThat(devueltos.size()).isEqualTo(1);
         assertThat(devueltos.get(0).estado()).isEqualTo("DEVUELTO");
         assertThat(devueltos.get(0).multa()).isEqualByComparingTo("8");
+    }
+
+    // =====================================================================================
+    // ADMINISTRADOR: corregir lo que se registró mal
+    // =====================================================================================
+
+    @Test
+    @DisplayName("Administrador: corrige los datos de un libro (título, páginas, categoría, año, autor y editorial)")
+    void administradorCorrigeUnLibro() {
+        Libro libro = nuevoLibro(300);
+        Editorial editorial = new Editorial();
+        editorial.setNombre("Editorial de prueba " + CONTADOR.incrementAndGet());
+        editorial = editoriales.saveAndFlush(editorial);
+        Autor autor = new Autor();
+        autor.setNombre("Autor de prueba " + CONTADOR.incrementAndGet());
+        autor = autores.saveAndFlush(autor);
+
+        LibroForm f = new LibroForm();
+        f.setId(libro.getId());
+        f.setFormato("FISICO");
+        f.setTitulo("Título corregido " + CONTADOR.incrementAndGet());
+        f.setIsbn(String.format("979%010d", CONTADOR.incrementAndGet()));       // 13 dígitos
+        f.setEditorialId(editorial.getId());
+        f.setAutores(List.of(autor.getId()));
+        f.setPaginas(150);
+        f.setCategoria("Historia");
+        f.setAnio(1999);
+        f.setPortadaUrl("/img/portadas/prueba.jpg");
+
+        AdminCatalogoDto.Resultado r = adminCatalogo.guardarLibro(f);
+
+        assertThat(r.ok()).isTrue();
+        assertThat(libro.getTitulo()).isEqualTo(f.getTitulo());
+        assertThat(libro.getPaginas()).isEqualTo(150);
+        assertThat(libro.getCategoria()).isEqualTo("Historia");
+        assertThat(libro.getAnioPublicacion()).isEqualTo(1999);
+        assertThat(libro.getEditorial().getId()).isEqualTo(editorial.getId());
+        assertThat(libro.getAutores().size()).isEqualTo(1);
+
+        // Otro libro no puede quedar con el mismo título
+        Libro otro = nuevoLibro(300);
+        f.setId(otro.getId());
+        f.setIsbn(String.format("979%010d", CONTADOR.incrementAndGet()));
+        assertThat(adminCatalogo.guardarLibro(f).ok()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Administrador: un libro con ejemplares no se elimina; uno registrado por error (sin copias) sí")
+    void administradorEliminaSoloLibrosSinEjemplares() {
+        Libro conCopias = nuevoLibro(300);
+        nuevaCopia(conCopias);
+        Libro porError = nuevoLibro(300);
+
+        assertThat(adminCatalogo.eliminarLibro(conCopias.getId()).ok()).isFalse();
+        assertThat(adminCatalogo.eliminarLibro(porError.getId()).ok()).isTrue();
+        assertThat(libros.findById(porError.getId())).isEmpty();
+        assertThat(libros.findById(conCopias.getId())).isPresent();
+    }
+
+    @Test
+    @DisplayName("Administrador: corrige el código de una copia; no elimina la que ya se prestó ni retira la que está apartada")
+    void administradorCorrigeEjemplares() {
+        Usuario lector = nuevoLector();
+        Ejemplar usada = nuevaCopia(nuevoLibro(300));
+        prestamoAbierto(lector, usada, 5);
+        devolucionService.registrar(usada.getCodigoBarras(), false).orElseThrow();
+
+        // Ya se prestó una vez: no se elimina, pero sí se corrige y se puede marcar como dañada
+        assertThat(adminCatalogo.eliminarEjemplar(usada.getId()).ok()).isFalse();
+        String codigoNuevo = "TEST-" + CONTADOR.incrementAndGet();
+        assertThat(adminCatalogo.guardarEjemplar(usada.getId(), codigoNuevo, ubicacion().getId(), "DANADO").ok()).isTrue();
+        assertThat(usada.getCodigoBarras()).isEqualTo(codigoNuevo);
+        assertThat(usada.getEstado()).isEqualTo(Ejemplar.Estado.DANADO);
+
+        // Registrada por error y nunca prestada: se elimina
+        Ejemplar porError = nuevaCopia(nuevoLibro(300));
+        assertThat(adminCatalogo.eliminarEjemplar(porError.getId()).ok()).isTrue();
+        assertThat(ejemplares.findById(porError.getId())).isEmpty();
+
+        // Única copia, apartada para una reserva: no se puede retirar
+        Libro reservado = nuevoLibro(300);
+        Ejemplar apartada = nuevaCopia(reservado);
+        reservaDirecta(nuevoLector(), reservado, Reserva.Estado.DISPONIBLE, 1, LocalDateTime.now().plusHours(10));
+        assertThat(adminCatalogo.guardarEjemplar(apartada.getId(), apartada.getCodigoBarras(), ubicacion().getId(), "DANADO").ok()).isFalse();
+        assertThat(adminCatalogo.eliminarEjemplar(apartada.getId()).ok()).isFalse();
+        assertThat(apartada.getEstado()).isEqualTo(Ejemplar.Estado.DISPONIBLE);
     }
 
     // =====================================================================================

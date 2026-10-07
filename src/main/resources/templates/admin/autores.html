@@ -1,50 +1,55 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
 <head th:replace="~{fragments/head :: head('Autores')}"></head>
-<body class="lector adm">
+<body class="lector recepcion admin">
 <link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
 <link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
 
-<div class="adm-app">
+<div class="lector-app">
 
     <aside th:replace="~{fragments/admin :: menu('autores')}"></aside>
 
-    <div class="adm-principal">
+    <div class="lector-principal">
         <header th:replace="~{fragments/admin :: barra('Autores')}"></header>
 
-        <main class="adm-contenido">
+        <main class="lcontenido">
 
-            <div class="adm-alerta adm-alerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
-            <div class="adm-alerta adm-alerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
 
-            <section class="adm-cab">
+            <section class="lcabecera">
                 <div>
-                    <p class="adm-sobre">Administración · Catálogo</p>
-                    <h1 class="adm-titulo">Autores</h1>
-                    <p class="adm-sub">Los autores de la colección. «Autor Anónimo» se usa para las obras sin autor.</p>
+                    <p class="sobretitulo">Administración · Catálogo</p>
+                    <h1 class="ltitulo">Autores</h1>
+                    <p class="lsub">Los autores de la colección. «Autor Anónimo» se usa para las obras sin autor.</p>
                 </div>
-                <button type="button" class="adm-btn adm-btn--primario js-nuevo" data-modal="#modalForm">Añadir autor <i class="bi bi-plus-lg"></i></button>
+                <button type="button" class="boton boton--primario js-nuevo" data-modal="#modalForm">Añadir autor <i class="bi bi-plus-lg"></i></button>
             </section>
 
-            <article class="adm-card">
-                <header class="adm-card__cab">
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
                     <div>
-                        <p class="adm-card__sobre">Catálogo</p>
-                        <h2 class="adm-card__titulo">Listado de autores</h2>
+                        <p class="sobretitulo">Catálogo</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Listado de autores</h2>
                     </div>
-                    <span class="adm-etiqueta" th:text="${#lists.size(autores)} + ' registrados'">0 registrados</span>
+                    <span class="lcontador" th:text="${#lists.size(autores)} + ' registrados'">0 registrados</span>
                 </header>
-                <div class="adm-scroll" th:if="${!autores.isEmpty()}">
-                    <table class="adm-tabla">
-                        <thead><tr><th>Autor</th><th>Tipo</th><th class="num">Libros</th><th></th></tr></thead>
+                <div class="mscroll" th:if="${!autores.isEmpty()}">
+                    <table class="mtabla">
+                        <thead><tr><th>Autor</th><th>Tipo</th><th class="mnum">Libros</th><th></th></tr></thead>
                         <tbody>
                         <tr th:each="a : ${autores}">
                             <td><strong th:text="${a.nombre}">Gabriel García Márquez</strong></td>
                             <td>
-                                <span class="adm-badge adm-badge--info" th:if="${a.anonimo}"><i class="bi bi-incognito"></i> Registro del sistema</span>
-                                <span class="adm-badge adm-badge--gris" th:unless="${a.anonimo}">Autor</span>
+                                <span class="mbadge mbadge--info" th:if="${a.anonimo}"><i class="bi bi-incognito"></i> Registro del sistema</span>
+                                <span class="mbadge mbadge--gris" th:unless="${a.anonimo}">Autor</span>
                             </td>
-                            <td class="num" th:text="${a.libros} + (${a.libros == 1} ? ' libro' : ' libros')">2 libros</td>
+                            <td class="mnum" th:text="${a.libros} + (${a.libros == 1} ? ' libro' : ' libros')">2 libros</td>
                             <td>
                                 <div class="adm-acciones" th:unless="${a.anonimo}">
                                     <button type="button" class="adm-icono js-editar" data-modal="#modalForm" title="Editar" aria-label="Editar"
@@ -57,7 +62,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="adm-vacio" th:if="${autores.isEmpty()}"><i class="bi bi-inbox"></i><p>Aún no hay autores registrados.</p></div>
+                <div class="lvacio" th:if="${autores.isEmpty()}"><i class="bi bi-inbox"></i><p>Aún no hay autores registrados.</p></div>
             </article>
 
         </main>
@@ -65,28 +70,28 @@
 </div>
 
 <!-- ===================== Ventana: añadir / editar ===================== -->
-<div class="modal fade adm-modal" id="modalForm" tabindex="-1" aria-labelledby="modalFormTitulo" aria-hidden="true">
+<div class="modal fade vmodal" id="modalForm" tabindex="-1" aria-labelledby="modalFormTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header vmodal__cab">
                 <div>
-                    <p class="adm-card__sobre">Catálogo</p>
-                    <h2 class="adm-card__titulo" id="modalFormTitulo" data-modal-titulo data-nuevo="Añadir autor" data-editar="Editar autor">Añadir autor</h2>
+                    <p class="sobretitulo">Catálogo</p>
+                    <h2 class="lcard__titulo" id="modalFormTitulo" data-modal-titulo data-nuevo="Añadir autor" data-editar="Editar autor">Añadir autor</h2>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form th:action="@{/admin/autores/guardar}" method="post" autocomplete="off">
                 <div class="modal-body">
                     <input type="hidden" name="id">
-                    <div class="adm-campo">
+                    <div class="icampo">
                         <label for="nombre">Nombre del autor</label>
-                        <input class="adm-input" type="text" id="nombre" name="nombre" maxlength="150" required placeholder="Ej. Julio Cortázar">
-                        <p class="adm-ayuda-campo">«Autor Anónimo» es un registro del sistema y no se puede crear ni modificar.</p>
+                        <input class="icontrol" type="text" id="nombre" name="nombre" maxlength="150" required placeholder="Ej. Julio Cortázar">
+                        <p class="iayuda">«Autor Anónimo» es un registro del sistema y no se puede crear ni modificar.</p>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="adm-btn adm-btn--claro" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="adm-btn adm-btn--primario">Guardar <i class="bi bi-check2"></i></button>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario">Guardar <i class="bi bi-check2"></i></button>
                 </div>
             </form>
         </div>
@@ -94,11 +99,11 @@
 </div>
 
 <!-- ===================== Ventana: confirmar eliminación ===================== -->
-<div class="modal fade adm-modal" id="modalEliminar" tabindex="-1" aria-hidden="true">
+<div class="modal fade vmodal" id="modalEliminar" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <div><p class="adm-card__sobre">Confirmar</p><h2 class="adm-card__titulo">Eliminar autor</h2></div>
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo">Eliminar autor</h2></div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form method="post" th:action="@{/admin/autores/0/eliminar}">
@@ -106,18 +111,19 @@
                     <p class="adm-confirmar">¿Eliminar <strong data-eliminar-nombre>este registro</strong>? Esta acción no se puede deshacer.
                         Un autor con libros asociados no se puede eliminar.</p>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="adm-btn adm-btn--claro" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="adm-btn adm-btn--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<div class="adm-velo" data-adm-cerrar></div>
+<div class="lector-velo" data-menu-cerrar></div>
 
 <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
 <script th:src="@{/js/admin.js}"></script>
 </body>
 </html>

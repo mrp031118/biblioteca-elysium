@@ -41,4 +41,10 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
 
     @EntityGraph(attributePaths = { "libro", "libro.autores", "ubicacion", "registradoPor" })
     List<Ejemplar> findConTodoByLibroIdOrderByCodigoBarrasAsc(Long libroId);
+
+    // ---- Catálogo del Administrador ----
+
+    long countByLibroId(Long libroId);
+
+    long countByUbicacionId(Long ubicacionId);
 }

@@ -21,4 +21,8 @@ public interface HistorialLecturaRepository extends JpaRepository<HistorialLectu
     @Modifying
     @Query("delete from HistorialLectura h where h.usuario.id = :usuarioId")
     int borrarDeUsuario(@Param("usuarioId") Long usuarioId);
+
+    // ---- Catálogo del Administrador ----
+
+    long countByLibroId(Long libroId);
 }

@@ -87,4 +87,9 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
     /** Los 100 préstamos devueltos más recientes, con el lector, la copia, el libro y quién lo recibió. */
     @EntityGraph(attributePaths = { "usuario", "ejemplar", "ejemplar.libro", "recibidoPor" })
     List<Prestamo> findTop100ByEstadoOrderByDevueltoEnDesc(Prestamo.Estado estado);
+
+    // ---- Catálogo del Administrador ----
+
+    /** ¿Cuántas veces se prestó esa copia? (una copia con historial no se puede eliminar) */
+    long countByEjemplarId(Long ejemplarId);
 }

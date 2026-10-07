@@ -14,7 +14,7 @@
         <main class="lcontenido">
 
             <!-- Alerta: multas por retraso (regla: bloqueo a los 3 días) -->
-            <div class="lalerta lalerta--error" th:if="${multasPendientes.signum() > 0}">
+            <div class="lalerta lalerta--error" data-fijo th:if="${multasPendientes.signum() > 0}">
                 <i class="bi bi-exclamation-triangle"></i>
                 <p><strong>Tienes libros vencidos: S/ <span th:text="${#numbers.formatDecimal(multasPendientes, 1, 2)}">4.00</span> en multas.</strong>
                     La multa es de S/ 4 por día. A los 3 días de retraso tu cuenta se bloquea; devuélvelos en ventanilla.</p>

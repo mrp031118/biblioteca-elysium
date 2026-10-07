@@ -15,7 +15,7 @@
               th:with="pendientes=${multas.?[estado != 'PAGADA']}, pagadas=${multas.?[estado == 'PAGADA']}">
 
             <!-- Alertas según el estado de la cuenta -->
-            <div class="lalerta lalerta--error" th:if="${lector.estado == 'BLOQUEADO_PERMANENTE'}">
+            <div class="lalerta lalerta--error" data-fijo th:if="${lector.estado == 'BLOQUEADO_PERMANENTE'}">
                 <i class="bi bi-slash-circle"></i>
                 <p><strong>Tu cuenta tiene un bloqueo permanente.</strong> Para solicitar una revisión, acércate a la administración de la biblioteca.</p>
             </div>

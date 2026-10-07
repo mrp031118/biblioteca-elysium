@@ -1,0 +1,129 @@
+/* =====================================================================
+   ADMINISTRADOR CON LA MISMA ESTRUCTURA QUE RECEPCIÓN Y LECTOR
+   El menú, la barra, las cabeceras, tarjetas, tablas, botones y ventanas usan ahora
+   las clases compartidas (lector.css, recepcion.css, ventanilla.css).
+   Aquí solo va lo que el administrador necesita de más.
+   admin.css se sigue cargando para sus piezas propias: gráficos, ranking, accesos rápidos.
+   ===================================================================== */
+
+/* Colores que usan las piezas propias de admin.css (antes los definía body.adm) */
+body.admin {
+    --a-navy: var(--navy, #10304a);
+    --a-navy2: var(--navy-2, #17405f);
+    --a-borde: var(--borde, #e3e8eb);
+    --a-suave: var(--suave, #6b7a86);
+    --a-texto: var(--texto, #1b2b38);
+    --a-verde: var(--verde, #2f7d5b);
+    --a-naranja: var(--naranja, #b97a4e);
+    --a-rojo: #a8382f;
+    --a-fondo: #f4f6f6;
+    --a-serif: var(--serif, Georgia, serif);
+}
+
+/* ---------- Tarjetas de cifras: 3 o 4 según el módulo ---------- */
+body.admin .lstats {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.lcifra__icono--lila {
+    background: #ece8f5;
+    color: #6a5a9c;
+}
+
+/* ---------- Separación entre bloques de la página ---------- */
+body.admin .lcontenido > .lcard,
+body.admin .lcontenido > .adm-fila {
+    margin-top: 28px;
+}
+
+body.admin .adm-fila {
+    margin-bottom: 0;
+}
+
+body.admin .adm-fila > .lcard {
+    margin: 0;
+}
+
+/* ---------- Tablas: columna de acciones (editar / eliminar) ---------- */
+body.admin .mtabla td .adm-acciones {
+    justify-content: flex-end;
+}
+
+body.admin .mtabla .adm-libro strong {
+    color: var(--navy);
+}
+
+/* ---------- Botón de acción destructiva ---------- */
+.boton--peligro {
+    background: #a8382f;
+    border-color: #a8382f;
+    color: #fff;
+}
+
+.boton--peligro:hover {
+    background: #8f2e26;
+    border-color: #8f2e26;
+    color: #fff;
+}
+
+/* ---------- Barra de búsqueda dentro de una tarjeta ---------- */
+body.admin .adm-barra-herr {
+    margin-top: 20px;
+    align-items: stretch;
+}
+
+body.admin .adm-buscar input {
+    width: 100%;
+    padding: 12px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+}
+
+body.admin .adm-select {
+    padding: 0 14px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    color: var(--texto);
+}
+
+/* ---------- Ventanas (añadir, editar, eliminar) ---------- */
+body.admin .vmodal .modal-body > form > .icampo:first-of-type,
+body.admin .vmodal .modal-body > .icampo:first-of-type {
+    margin-top: 20px;
+}
+
+body.admin .vmodal .igrid2 {
+    margin-top: 20px;
+}
+
+body.admin .adm-confirmar {
+    margin: 22px 0 4px;
+    line-height: 1.6;
+}
+
+/* La página "próximamente" centra su mensaje como los demás vacíos */
+body.admin .lvacio .boton {
+    margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+    body.admin .adm-fila {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Barras de los gráficos ----------
+   En admin.css la clase .adm-barra estaba definida DOS veces: una para la barra superior de la página
+   y otra para las barras de los gráficos. Se pisaban entre sí (por eso la barra superior se veía rota).
+   La barra superior ya usa .lbarra; aquí se le quitan a los gráficos los restos de aquella regla. */
+body.admin .adm-barras .adm-barra {
+    position: static;
+    z-index: auto;
+    padding: 0;
+    border: 0;
+    gap: 0;
+}

@@ -1,61 +1,66 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="es">
 <head th:replace="~{fragments/head :: head('Gestionar libros')}"></head>
-<body class="lector adm">
+<body class="lector recepcion admin">
 <link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
 <link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
 
-<div class="adm-app">
+<div class="lector-app">
 
     <aside th:replace="~{fragments/admin :: menu('libros')}"></aside>
 
-    <div class="adm-principal">
+    <div class="lector-principal">
         <header th:replace="~{fragments/admin :: barra('Gestionar libros')}"></header>
 
-        <main class="adm-contenido">
+        <main class="lcontenido">
 
-            <div class="adm-alerta adm-alerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
-            <div class="adm-alerta adm-alerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
 
-            <section class="adm-cab">
+            <section class="lcabecera">
                 <div>
-                    <p class="adm-sobre">Administración · Catálogo</p>
-                    <h1 class="adm-titulo">Gestionar libros</h1>
-                    <p class="adm-sub">Controla los títulos, ejemplares y disponibilidad de la colección.</p>
+                    <p class="sobretitulo">Administración · Catálogo</p>
+                    <h1 class="ltitulo">Gestionar libros</h1>
+                    <p class="lsub">Controla los títulos, ejemplares y disponibilidad de la colección.</p>
                 </div>
-                <button type="button" class="adm-btn adm-btn--primario js-nuevo" data-modal="#modalLibro">Añadir libro <i class="bi bi-plus-lg"></i></button>
+                <button type="button" class="boton boton--primario js-nuevo" data-modal="#modalLibro">Añadir libro <i class="bi bi-plus-lg"></i></button>
             </section>
 
             <!-- KPI -->
-            <section class="adm-kpis">
-                <article class="adm-kpi">
-                    <span class="adm-kpi__icono adm-kpi__icono--azul"><i class="bi bi-book"></i></span>
-                    <span class="adm-kpi__etq">Títulos registrados</span>
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-book"></i></span>
+                    <span class="lstat__etiqueta">Títulos registrados</span>
                     <strong th:text="${resumen.titulos}">9</strong>
                     <small>Físicos y en línea</small>
                 </article>
-                <article class="adm-kpi">
-                    <span class="adm-kpi__icono adm-kpi__icono--verde"><i class="bi bi-check-circle"></i></span>
-                    <span class="adm-kpi__etq">Ejemplares disponibles</span>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-check-circle"></i></span>
+                    <span class="lstat__etiqueta">Ejemplares disponibles</span>
                     <strong th:text="${resumen.ejemplaresDisponibles}">21</strong>
                     <small>Listos para préstamo</small>
                 </article>
-                <article class="adm-kpi">
-                    <span class="adm-kpi__icono adm-kpi__icono--naranja"><i class="bi bi-clock"></i></span>
-                    <span class="adm-kpi__etq">Sin disponibilidad</span>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-clock"></i></span>
+                    <span class="lstat__etiqueta">Sin disponibilidad</span>
                     <strong th:text="${resumen.titulosSinStock}">2</strong>
                     <small>Títulos en espera</small>
                 </article>
             </section>
 
             <!-- Listado -->
-            <article class="adm-card">
-                <header class="adm-card__cab">
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
                     <div>
-                        <p class="adm-card__sobre">Inventario</p>
-                        <h2 class="adm-card__titulo">Listado de libros</h2>
+                        <p class="sobretitulo">Inventario</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Listado de libros</h2>
                     </div>
-                    <a class="adm-enlace" th:href="@{/admin/editoriales}">Ver editoriales <i class="bi bi-arrow-right"></i></a>
+                    <a class="enlace-flecha" th:href="@{/admin/editoriales}">Ver editoriales <i class="bi bi-arrow-right"></i></a>
                 </header>
 
                 <form class="adm-barra-herr" th:action="@{/admin/catalogo}" method="get" role="search" autocomplete="off">
@@ -66,14 +71,14 @@
                         <option value="FISICO" th:selected="${formato == 'FISICO'}">Físicos</option>
                         <option value="EN_LINEA" th:selected="${formato == 'EN_LINEA'}">En línea</option>
                     </select>
-                    <button type="submit" class="adm-btn adm-btn--claro adm-btn--chico">Buscar</button>
-                    <a class="adm-btn adm-btn--claro adm-btn--chico" th:if="${q != null or formato != null}" th:href="@{/admin/catalogo}">Limpiar</a>
+                    <button type="submit" class="boton boton--secundario rboton">Buscar</button>
+                    <a class="boton boton--secundario rboton" th:if="${q != null or formato != null}" th:href="@{/admin/catalogo}">Limpiar</a>
                 </form>
 
-                <div class="adm-scroll" th:if="${!libros.isEmpty()}">
-                    <table class="adm-tabla">
+                <div class="mscroll" th:if="${!libros.isEmpty()}">
+                    <table class="mtabla">
                         <thead>
-                        <tr><th>Libro</th><th>Editorial</th><th>Formato</th><th class="num">Páginas</th><th class="num">Ejemplares</th><th>Estado</th><th></th></tr>
+                        <tr><th>Libro</th><th>Editorial</th><th>Formato</th><th class="mnum">Páginas</th><th class="mnum">Ejemplares</th><th>Estado</th><th></th></tr>
                         </thead>
                         <tbody>
                         <tr th:each="l : ${libros}">
@@ -82,28 +87,30 @@
                                     <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
                                     <div><strong th:text="${l.titulo}">Cien años de soledad</strong>
                                         <small th:text="${l.autores}">Gabriel García Márquez</small>
+                                        <small th:text="${l.anio != null} ? ${l.categoria} + ' · ' + ${l.anio} : ${l.categoria}">Literatura · 1967</small>
                                         <small th:if="${l.isbn != null}" th:text="'ISBN ' + ${l.isbn}">ISBN 9788497592208</small></div>
                                 </div>
                             </td>
                             <td th:text="${l.editorial}">Alfaguara</td>
                             <td>
-                                <span class="adm-badge adm-badge--gris" th:if="${l.fisico}"><i class="bi bi-book"></i> Físico</span>
-                                <span class="adm-badge adm-badge--info" th:unless="${l.fisico}"><i class="bi bi-cloud"></i> En línea</span>
+                                <span class="mbadge mbadge--gris" th:if="${l.fisico}"><i class="bi bi-book"></i> Físico</span>
+                                <span class="mbadge mbadge--info" th:unless="${l.fisico}"><i class="bi bi-cloud"></i> En línea</span>
                             </td>
-                            <td class="num" th:text="${l.paginas}">471</td>
-                            <td class="num" th:text="${l.fisico} ? (${l.disponibles} + ' / ' + ${l.total}) : '—'">3 / 8</td>
+                            <td class="mnum" th:text="${l.paginas}">471</td>
+                            <td class="mnum" th:text="${l.fisico} ? (${l.disponibles} + ' / ' + ${l.total}) : '—'">3 / 8</td>
                             <td>
-                                <span class="adm-badge adm-badge--info" th:unless="${l.fisico}">Siempre disponible</span>
-                                <span class="adm-badge adm-badge--ok" th:if="${l.fisico and l.disponibles > 0}">Disponible</span>
-                                <span class="adm-badge adm-badge--aviso" th:if="${l.agotado()}">En préstamo</span>
-                                <span class="adm-badge adm-badge--gris" th:if="${l.sinEjemplares()}">Sin ejemplares</span>
+                                <span class="mbadge mbadge--info" th:unless="${l.fisico}">Siempre disponible</span>
+                                <span class="mbadge mbadge--aldia" th:if="${l.fisico and l.disponibles > 0}">Disponible</span>
+                                <span class="mbadge mbadge--aviso" th:if="${l.agotado()}">En préstamo</span>
+                                <span class="mbadge mbadge--gris" th:if="${l.sinEjemplares()}">Sin ejemplares</span>
                             </td>
                             <td>
                                 <div class="adm-acciones">
                                     <button type="button" class="adm-icono js-editar" data-modal="#modalLibro" title="Editar" aria-label="Editar libro"
                                             th:attr="data-campo-id=${l.id}, data-campo-titulo=${l.titulo}, data-campo-isbn=${l.isbn}, data-campo-formato=${l.formato},
                                                      data-campo-editorial-id=${l.editorialId}, data-campo-autores=${l.autorIdsCsv()}, data-campo-paginas=${l.paginas},
-                                                     data-campo-portada-url=${l.portadaUrl}, data-campo-archivo-url=${l.archivoUrl}"><i class="bi bi-pencil"></i></button>
+                                                     data-campo-portada-url=${l.portadaUrl}, data-campo-archivo-url=${l.archivoUrl},
+                                                     data-campo-categoria=${l.categoria}, data-campo-anio=${l.anio}"><i class="bi bi-pencil"></i></button>
                                     <button type="button" class="adm-icono adm-icono--peligro js-eliminar" data-modal="#modalEliminar" title="Eliminar" aria-label="Eliminar libro"
                                             th:attr="data-action=@{/admin/catalogo/{id}/eliminar(id=${l.id})}, data-nombre=${l.titulo}"><i class="bi bi-trash"></i></button>
                                 </div>
@@ -113,7 +120,7 @@
                     </table>
                 </div>
 
-                <div class="adm-vacio" th:if="${libros.isEmpty()}"><i class="bi bi-book"></i><p>No hay libros con esa búsqueda.</p></div>
+                <div class="lvacio" th:if="${libros.isEmpty()}"><i class="bi bi-book"></i><p>No hay libros con esa búsqueda.</p></div>
             </article>
 
         </main>
@@ -121,59 +128,74 @@
 </div>
 
 <!-- ===================== Ventana: añadir / editar libro ===================== -->
-<div class="modal fade adm-modal" id="modalLibro" tabindex="-1" aria-labelledby="modalLibroTitulo" aria-hidden="true"
-     th:attr="data-abrir=${error != null and form != null}">
+<div class="modal fade vmodal" id="modalLibro" tabindex="-1" aria-labelledby="modalLibroTitulo" aria-hidden="true"
+     th:attr="data-abrir=${abrirForm != null}">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header vmodal__cab">
                 <div>
-                    <p class="adm-card__sobre">Catálogo</p>
-                    <h2 class="adm-card__titulo" id="modalLibroTitulo" data-modal-titulo data-nuevo="Añadir libro" data-editar="Editar libro"
+                    <p class="sobretitulo">Catálogo</p>
+                    <h2 class="lcard__titulo" id="modalLibroTitulo" data-modal-titulo data-nuevo="Añadir libro" data-editar="Editar libro"
                         th:text="${form.id != null} ? 'Editar libro' : 'Añadir libro'">Añadir libro</h2>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <div class="modal-body">
-                <div class="adm-alerta adm-alerta--error" th:if="${error != null}" style="margin-top:18px">
+                <div class="lalerta lalerta--error" th:if="${error != null}" style="margin-top:18px">
                     <i class="bi bi-exclamation-triangle"></i><p th:text="${error}">Error.</p>
                 </div>
 
                 <form id="formLibro" th:action="@{/admin/catalogo/guardar}" method="post" autocomplete="off">
                     <input type="hidden" name="id" th:value="${form.id}">
-                    <div class="adm-form-grid">
+                    <div class="igrid2">
 
-                        <div class="adm-campo adm-campo--completo">
-                            <span class="adm-campo__lbl">Formato</span>
-                            <div class="adm-formato">
+                        <div class="icampo icampo--completo">
+                            <span class="icampo__lbl">Formato</span>
+                            <div class="iformato">
                                 <label><input type="radio" name="formato" value="FISICO" data-defecto th:checked="${form.formato != 'EN_LINEA'}"> <i class="bi bi-book"></i> Físico</label>
                                 <label><input type="radio" name="formato" value="EN_LINEA" th:checked="${form.formato == 'EN_LINEA'}"> <i class="bi bi-cloud"></i> En línea</label>
                             </div>
                         </div>
 
-                        <div class="adm-campo adm-campo--completo">
+                        <div class="icampo icampo--completo">
                             <label for="titulo">Título</label>
-                            <input class="adm-input" type="text" id="titulo" name="titulo" th:value="${form.titulo}" maxlength="250" required placeholder="Ej. Cien años de soledad">
+                            <input class="icontrol" type="text" id="titulo" name="titulo" th:value="${form.titulo}" maxlength="250" required placeholder="Ej. Cien años de soledad">
                         </div>
 
-                        <div class="adm-campo">
+                        <div class="icampo">
                             <label for="isbn" data-etiqueta-isbn>ISBN (obligatorio en libros físicos)</label>
-                            <input class="adm-input" type="text" id="isbn" name="isbn" th:value="${form.isbn}" inputmode="numeric" placeholder="978-84-9759-220-8">
-                            <p class="adm-ayuda-campo">10 o 13 dígitos. No puede repetirse.</p>
+                            <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}" inputmode="numeric" placeholder="978-84-9759-220-8">
+                            <p class="iayuda">10 o 13 dígitos. No puede repetirse.</p>
                         </div>
 
-                        <div class="adm-campo">
+                        <div class="icampo">
                             <label for="editorialId">Editorial</label>
-                            <select class="adm-input" id="editorialId" name="editorialId" required>
+                            <select class="icontrol" id="editorialId" name="editorialId" required>
                                 <option value="" disabled th:selected="${form.editorialId == null}">Elige una editorial…</option>
                                 <option th:each="e : ${editoriales}" th:value="${e.id}" th:text="${e.nombre}"
                                         th:selected="${form.editorialId != null and form.editorialId == e.id}">Alfaguara</option>
                             </select>
                         </div>
 
-                        <div class="adm-campo adm-campo--completo">
-                            <span class="adm-campo__lbl">Autor(es)</span>
-                            <div class="adm-checks">
+                        <div class="icampo">
+                            <label for="categoria">Categoría</label>
+                            <input class="icontrol" type="text" id="categoria" name="categoria" th:value="${form.categoria}"
+                                   list="listaCategorias" maxlength="60" required placeholder="Ej. Literatura, Historia, Ciencias">
+                            <datalist id="listaCategorias">
+                                <option th:each="c : ${categorias}" th:value="${c}"></option>
+                            </datalist>
+                            <p class="iayuda">Es el filtro que ven los lectores en el catálogo.</p>
+                        </div>
+
+                        <div class="icampo">
+                            <label for="anio">Año de publicación (opcional)</label>
+                            <input class="icontrol" type="number" id="anio" name="anio" th:value="${form.anio}" min="1" max="2100" placeholder="Ej. 1967">
+                        </div>
+
+                        <div class="icampo icampo--completo">
+                            <span class="icampo__lbl">Autor(es)</span>
+                            <div class="ichecks">
                                 <label th:each="a : ${autores}">
                                     <input type="checkbox" class="js-autor" name="autores" th:value="${a.id}"
                                            th:attr="data-anonimo=${a.anonimo} ? 'true' : null"
@@ -181,43 +203,43 @@
                                     <span th:text="${a.nombre}">Gabriel García Márquez</span>
                                 </label>
                             </div>
-                            <p class="adm-ayuda-campo">Marca «Autor Anónimo» solo si la obra no tiene autor; no se combina con otros. ¿Falta alguien? Regístralo en <a th:href="@{/admin/autores}">Autores</a>.</p>
+                            <p class="iayuda">Marca «Autor Anónimo» solo si la obra no tiene autor; no se combina con otros. ¿Falta alguien? Regístralo en <a th:href="@{/admin/autores}">Autores</a>.</p>
                         </div>
 
-                        <div class="adm-campo">
+                        <div class="icampo">
                             <label for="paginas">Número de páginas</label>
-                            <input class="adm-input" type="number" id="paginas" name="paginas" th:value="${form.paginas}" min="1" required placeholder="Ej. 320">
+                            <input class="icontrol" type="number" id="paginas" name="paginas" th:value="${form.paginas}" min="1" required placeholder="Ej. 320">
                         </div>
 
-                        <div class="adm-campo">
+                        <div class="icampo">
                             <label for="portadaUrl">Portada (URL o ruta)</label>
-                            <input class="adm-input" type="text" id="portadaUrl" name="portadaUrl" th:value="${form.portadaUrl}" maxlength="300" required placeholder="/img/portadas/libro.jpg">
-                            <p class="adm-ayuda-campo">La portada es obligatoria.</p>
+                            <input class="icontrol" type="text" id="portadaUrl" name="portadaUrl" th:value="${form.portadaUrl}" maxlength="300" required placeholder="/img/portadas/libro.jpg">
+                            <p class="iayuda">Obligatoria. Al corregir un libro, deja la que ya tiene: es la foto que subió recepción.</p>
                         </div>
 
-                        <div class="adm-campo adm-campo--completo" data-bloque-archivo hidden>
+                        <div class="icampo icampo--completo" data-bloque-archivo hidden>
                             <label for="archivoUrl">Archivo del libro en línea (URL o ruta)</label>
-                            <input class="adm-input" type="text" id="archivoUrl" name="archivoUrl" th:value="${form.archivoUrl}" maxlength="300" placeholder="/archivos/libro.pdf">
-                            <p class="adm-ayuda-campo">Los libros en línea no tienen ejemplares, multas ni cola de espera.</p>
+                            <input class="icontrol" type="text" id="archivoUrl" name="archivoUrl" th:value="${form.archivoUrl}" maxlength="300" placeholder="/docs/libro.pdf">
+                            <p class="iayuda">Los libros en línea no tienen ejemplares, multas ni cola de espera.</p>
                         </div>
                     </div>
                 </form>
             </div>
 
-            <div class="modal-footer">
-                <button type="button" class="adm-btn adm-btn--claro" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" form="formLibro" class="adm-btn adm-btn--primario">Guardar libro <i class="bi bi-check2"></i></button>
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formLibro" class="boton boton--primario">Guardar libro <i class="bi bi-check2"></i></button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- ===================== Ventana: confirmar eliminación ===================== -->
-<div class="modal fade adm-modal" id="modalEliminar" tabindex="-1" aria-hidden="true">
+<div class="modal fade vmodal" id="modalEliminar" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <div><p class="adm-card__sobre">Confirmar</p><h2 class="adm-card__titulo">Eliminar libro</h2></div>
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo">Eliminar libro</h2></div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form method="post" th:action="@{/admin/catalogo/0/eliminar}">
@@ -225,18 +247,19 @@
                     <p class="adm-confirmar">¿Eliminar <strong data-eliminar-nombre>este libro</strong> del catálogo? Esta acción no se puede deshacer.
                         Un libro con ejemplares registrados no se puede eliminar.</p>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="adm-btn adm-btn--claro" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="adm-btn adm-btn--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<div class="adm-velo" data-adm-cerrar></div>
+<div class="lector-velo" data-menu-cerrar></div>
 
 <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
 <script th:src="@{/js/admin.js}"></script>
 </body>
 </html>

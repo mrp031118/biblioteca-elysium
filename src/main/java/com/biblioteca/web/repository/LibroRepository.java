@@ -68,4 +68,16 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
     /** Todos los libros (físicos y en línea), el más nuevo primero, con autores y editorial cargados. */
     @EntityGraph(attributePaths = { "autores", "editorial" })
     List<Libro> findConAutoresByOrderByIdDesc();
+
+    // ---- Catálogo del Administrador ----
+
+    long countByEditorialId(Long editorialId);
+
+    /** Libros en los que figura ese autor (tabla libro_autor). */
+    long countByAutoresId(Long autorId);
+
+    /** Al eliminar un libro se quitan sus "favoritos": son solo marcadores de los lectores. */
+    @Modifying
+    @Query(value = "DELETE FROM favorito WHERE libro_id = :libroId", nativeQuery = true)
+    int quitarDeFavoritos(@Param("libroId") Long libroId);
 }
