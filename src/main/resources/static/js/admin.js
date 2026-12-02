@@ -18,7 +18,7 @@
     function limpiar(form) {
         Array.prototype.forEach.call(form.elements, function (el) {
             if (!el.name || el.name === '_csrf' || el.type === 'button' || el.type === 'submit') return;
-            if (el.type === 'checkbox') el.checked = false;
+            if (el.type === 'checkbox') el.checked = el.hasAttribute('data-defecto');
             else if (el.type === 'radio') el.checked = el.hasAttribute('data-defecto');
             else if (el.tagName === 'SELECT') el.selectedIndex = 0;
             else el.value = '';
@@ -46,8 +46,17 @@
         var bloque = form.querySelector('[data-bloque-archivo]');
         var archivo = form.querySelector('[name="archivoUrl"]');
         var etiqueta = form.querySelector('[data-etiqueta-isbn]');
-        if (isbn) isbn.required = fisico;
-        if (etiqueta) etiqueta.textContent = fisico ? 'ISBN (obligatorio en libros físicos)' : 'ISBN (opcional)';
+        // En línea: el ISBN se bloquea (no se usa) y la editorial pasa a ser opcional
+        if (isbn) {
+            isbn.required = fisico;
+            isbn.disabled = !fisico;
+            if (!fisico) isbn.value = '';
+        }
+        if (etiqueta) etiqueta.textContent = fisico ? 'ISBN (obligatorio en libros físicos)' : 'ISBN (no aplica a libros en línea)';
+        var editorial = form.querySelector('select[name="editorialId"]');
+        var etqEditorial = form.querySelector('[data-etiqueta-editorial]');
+        if (editorial) editorial.required = fisico;
+        if (etqEditorial) etqEditorial.textContent = fisico ? 'Editorial' : 'Editorial (opcional)';
         if (bloque) { bloque.hidden = fisico; if (archivo) archivo.required = !fisico; }
     }
 
@@ -76,7 +85,28 @@
             modal.querySelectorAll('[data-modal-titulo]').forEach(function (t) {
                 t.textContent = t.getAttribute(editar ? 'data-editar' : 'data-nuevo');
             });
+            // Campos que solo se escriben al crear (ej. el DNI) y campos obligatorios solo al crear (ej. la contraseña)
+            form.querySelectorAll('[data-solo-crear]').forEach(function (el) { el.readOnly = editar; });
+            form.querySelectorAll('[data-requerido-crear]').forEach(function (el) { el.required = !editar; });
+            form.querySelectorAll('[data-ver-crear]').forEach(function (el) { el.hidden = editar; });
+            form.querySelectorAll('[data-ver-editar]').forEach(function (el) { el.hidden = !editar; });
             reaccionar(form);
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+    });
+
+    // ---- Botones que piden confirmación antes de una acción (bloquear, desactivar...) ----
+    // data-action: a dónde se envía · data-nombre: de quién se trata · data-texto / data-boton: textos de la ventana
+    document.querySelectorAll('.js-confirmar').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var modal = document.querySelector(btn.getAttribute('data-modal'));
+            var form = modal.querySelector('form');
+            form.action = btn.getAttribute('data-action');
+            form.querySelectorAll('input[type="checkbox"]').forEach(function (c) { c.checked = false; });
+            modal.querySelectorAll('[data-confirmar-nombre]').forEach(function (el) { el.textContent = btn.getAttribute('data-nombre') || ''; });
+            modal.querySelectorAll('[data-confirmar-titulo]').forEach(function (el) { if (btn.hasAttribute('data-titulo')) el.textContent = btn.getAttribute('data-titulo'); });
+            modal.querySelectorAll('[data-confirmar-texto]').forEach(function (el) { if (btn.hasAttribute('data-texto')) el.textContent = btn.getAttribute('data-texto'); });
+            modal.querySelectorAll('[data-confirmar-boton]').forEach(function (el) { if (btn.hasAttribute('data-boton')) el.textContent = btn.getAttribute('data-boton'); });
             bootstrap.Modal.getOrCreateInstance(modal).show();
         });
     });

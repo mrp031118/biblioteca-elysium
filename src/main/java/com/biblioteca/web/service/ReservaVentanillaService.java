@@ -68,7 +68,7 @@ public class ReservaVentanillaService {
             colas.add(new ColaLibroDto(primera.getLibro().getId(), primera.getLibro().getTitulo(),
                     CatalogoService.autores(primera.getLibro().getAutores()),
                     CatalogoService.tono(primera.getLibro().getId()),
-                    lista.stream().map(r -> aDto(r, ahora)).toList()));
+                    lista.stream().map(r -> aDto(r, ahora)).toList(), primera.getLibro().getPortadaUrl()));
         }
         colas.sort(Comparator.comparingInt((ColaLibroDto c) -> c.reservas().size()).reversed()
                 .thenComparing(ColaLibroDto::titulo));
@@ -150,7 +150,8 @@ public class ReservaVentanillaService {
                 nombre(u), numero(u), u.getDni(), r.getEstado().name(), r.getPosicion(),
                 formatoFecha(r.getFechaReserva()),
                 vence == null ? null : vence.truncatedTo(ChronoUnit.SECONDS).toString(),
-                vence == null ? null : formatoFechaHora(vence), vencida, venceHoy);
+                vence == null ? null : formatoFechaHora(vence), vencida, venceHoy,
+                r.getLibro().getPortadaUrl());
     }
 
     /** Busca por título, nombre del lector, N° de lector o DNI (sin distinguir mayúsculas ni tildes). */

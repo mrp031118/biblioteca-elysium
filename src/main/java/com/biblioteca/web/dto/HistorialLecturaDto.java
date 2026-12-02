@@ -12,5 +12,6 @@ public record HistorialLecturaDto(
         String portada,
         String formato,
         String ultimaConsultaTexto,
-        int veces) {
+        int veces,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

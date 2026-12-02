@@ -1,5 +1,9 @@
 package com.biblioteca.web.repository;
 
+import org.springframework.data.repository.query.Param;
+
+import org.springframework.data.jpa.repository.Query;
+
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.List;
@@ -45,4 +49,15 @@ public interface MultaRepository extends JpaRepository<Multa, Long> {
     @EntityGraph(attributePaths = { "cobradoPor", "prestamo", "prestamo.usuario", "prestamo.ejemplar",
             "prestamo.ejemplar.libro" })
     List<Multa> findTop20ByEstadoOrderByCobradoEnDesc(Multa.Estado estado);
+
+    // ---- Reportes del Administrador ----
+
+    /** Multas cobradas por cada recepcionista desde ese momento. Cada fila: [usuario_id, cantidad, monto]. */
+    @Query("select m.cobradoPor.id, count(m), sum(m.monto) from Multa m where m.estado = :estado "
+            + "and m.cobradoPor is not null and m.cobradoEn >= :desde group by m.cobradoPor.id")
+    List<Object[]> contarCobrosPorPersonaDesde(@Param("estado") Multa.Estado estado, @Param("desde") LocalDateTime desde);
+
+    /** Multas cobradas desde ese momento, solo el momento y el monto (para agruparlas por turno). Cada fila: [cobrado_en, monto]. */
+    @Query("select m.cobradoEn, m.monto from Multa m where m.estado = :estado and m.cobradoEn >= :desde")
+    List<Object[]> cobrosDesde(@Param("estado") Multa.Estado estado, @Param("desde") LocalDateTime desde);
 }

@@ -35,22 +35,24 @@
             <div class="filtros lbuscar">
                 <form class="filtros__buscar" th:action="@{/lector/catalogo}" method="get" role="search">
                     <i class="bi bi-search"></i>
-                    <input type="search" name="q" th:value="${q}"
+                    <input type="search" name="q" data-busqueda-viva th:value="${q}"
                            placeholder="Buscar por título, autor o categoría…"
                            aria-label="Buscar en el catálogo">
                     <input type="hidden" name="categoria" th:value="${categoria}">
                 </form>
 
-                <nav class="filtros__categorias" aria-label="Categorías">
-                    <a class="chip" th:each="c : ${categorias}"
-                       th:text="${c}"
-                       th:href="${c == 'Todos'} ? @{/lector/catalogo(q=${q})} : @{/lector/catalogo(categoria=${c}, q=${q})}"
-                       th:classappend="${c == categoria} ? 'chip--activo'"
-                       th:attr="aria-current=${c == categoria} ? 'true' : null">Todos</a>
-                </nav>
+                <label class="filtros__categoria">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <select data-navegar aria-label="Filtrar por categoría">
+                        <option th:each="c : ${categorias}"
+                                th:value="${c == 'Todos'} ? @{/lector/catalogo(q=${q})} : @{/lector/catalogo(categoria=${c}, q=${q})}"
+                                th:text="${c == 'Todos'} ? 'Todas las categorías' : ${c}"
+                                th:selected="${c == categoria or (c == 'Todos' and categoria == null)}">Todas las categorías</option>
+                    </select>
+                </label>
             </div>
 
-            <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">8</strong>
+            <p class="lresultados">Mostrando <strong data-contador th:text="${#lists.size(libros)}">8</strong>
                 <span th:text="${#lists.size(libros) == 1} ? 'resultado' : 'resultados'">resultados</span></p>
 
             <!-- Tarjetas: la misma del catálogo público, con el corazón del lector.
@@ -203,8 +205,7 @@
         foto.onload = function () {
             foto.alt = 'Portada de ' + titulo;
             foto.hidden = false;
-            pista.hidden = false;
-            portada.classList.add('portada--con-foto');
+            portada.classList.add('portada--con-foto', 'portada--ver-foto');   // se ve de entrada; un toque muestra la tapa dibujada
         };
         foto.onerror = function () { foto.hidden = true; };
         foto.src = url;

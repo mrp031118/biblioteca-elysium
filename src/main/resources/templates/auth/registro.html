@@ -26,7 +26,7 @@
             <h1 class="titulo titulo--mediano">Hazte lector.</h1>
             <p class="subtitulo">Descubre todo lo que tu biblioteca tiene para ti.</p>
 
-            <form class="acceso__form" th:action="@{/registro}" th:object="${registroDto}" method="post">
+            <form class="acceso__form" th:action="@{/registro}" th:object="${registroDto}" method="post" data-carga-texto="Creando tu cuenta…">
 
                 <div class="campos-par">
                     <div class="mb-3">
@@ -51,7 +51,8 @@
                         <label class="form-label" for="dni">DNI</label>
                         <input type="text" class="form-control" id="dni" th:field="*{dni}"
                                th:classappend="${#fields.hasErrors('dni')} ? 'is-invalid'"
-                               placeholder="8 dígitos" maxlength="8" inputmode="numeric" autocomplete="off">
+                               placeholder="8 dígitos" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" autocomplete="off"
+                               data-solo-digitos data-validar="dni">
                         <p class="campo__error" th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}">Error</p>
                     </div>
 
@@ -59,7 +60,8 @@
                         <label class="form-label" for="telefono">Celular</label>
                         <input type="tel" class="form-control" id="telefono" th:field="*{telefono}"
                                th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'"
-                               placeholder="9 dígitos" maxlength="9" inputmode="numeric" autocomplete="tel-national">
+                               placeholder="9 dígitos" maxlength="9" inputmode="numeric" pattern="9[0-9]{8}" autocomplete="tel-national"
+                               data-solo-digitos data-validar="celular">
                         <p class="campo__error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}">Error</p>
                     </div>
                 </div>
@@ -76,7 +78,8 @@
                     <label class="form-label" for="contrasena">Contraseña</label>
                     <input type="password" class="form-control" id="contrasena" th:field="*{contrasena}"
                            th:classappend="${#fields.hasErrors('contrasena')} ? 'is-invalid'"
-                           placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                           placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6" maxlength="72"
+                           data-error="La contraseña debe tener entre 6 y 72 caracteres.">
                     <p class="campo__error" th:if="${#fields.hasErrors('contrasena')}" th:errors="*{contrasena}">Error</p>
                 </div>
 

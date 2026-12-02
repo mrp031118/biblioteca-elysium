@@ -17,8 +17,15 @@
     function aplicarFormato() {
         var sel = document.querySelector('input[name="formato"]:checked');
         var fisico = !sel || sel.value === 'FISICO';
+        // En línea: el ISBN se bloquea (no se usa) y la editorial pasa a ser opcional
         isbn.required = fisico;
-        etiquetaIsbn.textContent = fisico ? 'ISBN (obligatorio en libros físicos)' : 'ISBN (opcional)';
+        isbn.disabled = !fisico;
+        if (!fisico) isbn.value = '';
+        etiquetaIsbn.textContent = fisico ? 'ISBN (obligatorio en libros físicos)' : 'ISBN (no aplica a libros en línea)';
+        var editorial = document.getElementById('editorialId');
+        var etqEditorial = document.getElementById('etiquetaEditorial');
+        if (editorial) editorial.required = fisico;
+        if (etqEditorial) etqEditorial.textContent = fisico ? 'Editorial' : 'Editorial (opcional)';
         bloqueArchivo.hidden = fisico;
         archivo.required = !fisico;
         bloquePlazo.hidden = !fisico;

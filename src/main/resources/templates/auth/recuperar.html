@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+
+<head th:replace="~{fragments/head :: head('Recuperar contraseña')}"></head>
+
+<body>
+
+    <div th:replace="~{fragments/header :: cabecera('login')}"></div>
+
+    <main class="acceso">
+
+        <!-- ===== IMAGEN ===== -->
+        <aside class="acceso__imagen">
+            <div>
+                <p class="sobretitulo">Biblioteca Nacional</p>
+                <h2 class="acceso__lema">Las mejores historias comienzan aquí.</h2>
+                <p class="acceso__texto">Tu puerta de entrada al conocimiento, estés donde estés.</p>
+            </div>
+        </aside>
+
+        <!-- ===== FORMULARIO ===== -->
+        <section class="acceso__panel">
+            <div class="acceso__formulario">
+
+                <a class="acceso__volver" th:href="@{/login}"><i class="bi bi-arrow-left"></i> Volver a iniciar sesión</a>
+
+                <p class="sobretitulo acceso__sobretitulo">Recuperar acceso</p>
+                <h1 class="titulo titulo--mediano">¿Olvidaste tu contraseña?</h1>
+                <p class="subtitulo">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una nueva.</p>
+
+                <div class="alert alert-success py-2" role="alert" th:if="${param.enviado}">
+                    Si el correo está registrado, en unos minutos te llegará un enlace. Revisa también la carpeta de spam.
+                    El enlace vence en 30 minutos.</div>
+
+                <form class="acceso__form" th:action="@{/recuperar}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="correo">Correo electrónico</label>
+                        <input type="email" class="form-control" id="correo" name="correo" required maxlength="150"
+                            placeholder="nombre@correo.com" autocomplete="email">
+                    </div>
+
+                    <button type="submit" class="boton boton--primario boton--bloque">
+                        Enviar enlace <i class="bi bi-envelope"></i>
+                    </button>
+                </form>
+
+                <p class="acceso__registro">¿La recordaste?
+                    <a th:href="@{/login}">Inicia sesión</a>
+                </p>
+
+            </div>
+        </section>
+
+    </main>
+
+    <div th:replace="~{fragments/footer :: pie}"></div>
+
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+</body>
+
+</html>

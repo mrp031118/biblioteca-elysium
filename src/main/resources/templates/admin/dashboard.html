@@ -64,7 +64,8 @@
                             <p class="sobretitulo">Últimos 7 meses</p>
                             <h2 class="lcard__titulo lcard__titulo--grande">Actividad de préstamos</h2>
                         </div>
-                        <span class="lcontador"><i class="bi bi-graph-up-arrow"></i> +12.8% este año</span>
+                        <span class="lcontador"><i class="bi bi-graph-up-arrow"></i>
+                            <span th:text="${#aggregates.sum(actividad.![prestamos])} + ' préstamos en 7 meses'">57 préstamos en 7 meses</span></span>
                     </header>
                     <div class="adm-leyenda"><span><i></i>Préstamos realizados</span><span><i class="claro"></i>Devoluciones</span></div>
                     <div class="adm-barras" role="img" aria-label="Préstamos y devoluciones de los últimos 7 meses">
@@ -110,12 +111,13 @@
                             <p class="sobretitulo">Preferencias de lectura</p>
                             <h2 class="lcard__titulo lcard__titulo--grande">Libros más solicitados</h2>
                         </div>
-                        <a class="enlace-flecha" th:href="@{/admin/reportes}">Ver reporte <i class="bi bi-arrow-right"></i></a>
+                        <a class="enlace-flecha" th:href="@{/admin/reportes(periodo='todo')}">Ver reporte <i class="bi bi-arrow-right"></i></a>
                     </header>
-                    <ul class="adm-rank">
+                    <div class="lvacio" th:if="${solicitados.isEmpty()}"><i class="bi bi-book"></i><p>Aún no hay préstamos registrados.</p></div>
+                    <ul class="adm-rank" th:if="${!solicitados.isEmpty()}">
                         <li th:each="l : ${solicitados}">
                             <span class="adm-rank__num" th:text="${#numbers.formatInteger(l.puesto, 2)}">01</span>
-                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
+                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono} + (${l.imagen != null and !#strings.isEmpty(l.imagen)} ? ' con-foto' : '')" aria-hidden="true"><b th:text="${l.titulo}">Título</b><img class="foto-portada" th:if="${l.imagen != null and !#strings.isEmpty(l.imagen)}" th:src="${l.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()"></div>
                             <div class="adm-rank__datos"><h4 th:text="${l.titulo}">Cien años de soledad</h4><p th:text="${l.autor}">Gabriel García Márquez</p></div>
                             <span class="adm-rank__cifra" th:text="${l.prestamos} + ' préstamos'">42 préstamos</span>
                         </li>

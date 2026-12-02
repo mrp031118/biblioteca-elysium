@@ -14,5 +14,6 @@ public record ReservaLectorDto(
         String fechaReservaTexto,
         String estado,
         int posicion,
-        String venceIso) {
+        String venceIso,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

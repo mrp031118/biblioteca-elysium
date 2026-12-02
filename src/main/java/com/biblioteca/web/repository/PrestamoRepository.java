@@ -1,5 +1,7 @@
 package com.biblioteca.web.repository;
 
+import java.time.LocalDateTime;
+
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
@@ -92,4 +94,45 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
 
     /** ¿Cuántas veces se prestó esa copia? (una copia con historial no se puede eliminar) */
     long countByEjemplarId(Long ejemplarId);
+
+    // ---- Dashboard y reportes del Administrador ----
+
+    /** Fechas de los préstamos desde ese día (para contar por mes). */
+    @Query("select p.fechaPrestamo from Prestamo p where p.fechaPrestamo >= :desde")
+    List<LocalDate> fechasPrestamoDesde(@Param("desde") LocalDate desde);
+
+    /** Fechas de las devoluciones desde ese día (los préstamos sin devolver no tienen fecha y no entran). */
+    @Query("select p.fechaDevolucion from Prestamo p where p.fechaDevolucion >= :desde")
+    List<LocalDate> fechasDevolucionDesde(@Param("desde") LocalDate desde);
+
+    /** Devoluciones desde ese día que llegaron a tiempo (en la fecha límite o antes). */
+    @Query("select count(p) from Prestamo p where p.fechaDevolucion >= :desde and p.fechaDevolucion <= p.fechaLimite")
+    long contarDevolucionesATiempoDesde(@Param("desde") LocalDate desde);
+
+    /** Préstamos por libro desde ese día, el más pedido primero. Cada fila: [libro_id, cantidad]. */
+    @Query("select p.ejemplar.libro.id, count(p) from Prestamo p where p.fechaPrestamo >= :desde "
+            + "group by p.ejemplar.libro.id order by count(p) desc")
+    List<Object[]> contarPorLibroDesde(@Param("desde") LocalDate desde);
+
+    /** Préstamos por sección de la estantería desde ese día. Cada fila: [seccion, cantidad]. */
+    @Query("select p.ejemplar.ubicacion.seccion, count(p) from Prestamo p where p.fechaPrestamo >= :desde "
+            + "group by p.ejemplar.ubicacion.seccion order by count(p) desc")
+    List<Object[]> contarPorSeccionDesde(@Param("desde") LocalDate desde);
+
+    /** Préstamos entregados por cada recepcionista desde ese día. Cada fila: [usuario_id, cantidad]. */
+    @Query("select p.entregadoPor.id, count(p) from Prestamo p where p.fechaPrestamo >= :desde group by p.entregadoPor.id")
+    List<Object[]> contarEntregasPorPersonaDesde(@Param("desde") LocalDate desde);
+
+    /** Devoluciones recibidas por cada recepcionista desde ese día. Cada fila: [usuario_id, cantidad]. */
+    @Query("select p.recibidoPor.id, count(p) from Prestamo p where p.recibidoPor is not null "
+            + "and p.fechaDevolucion >= :desde group by p.recibidoPor.id")
+    List<Object[]> contarRecepcionesPorPersonaDesde(@Param("desde") LocalDate desde);
+
+    /** Momento exacto de cada préstamo desde ese día (para saber en qué turno se hizo). */
+    @Query("select p.creadoEn from Prestamo p where p.fechaPrestamo >= :desde")
+    List<LocalDateTime> momentosPrestamoDesde(@Param("desde") LocalDate desde);
+
+    /** Momento exacto de cada devolución desde ese día. */
+    @Query("select p.devueltoEn from Prestamo p where p.devueltoEn is not null and p.fechaDevolucion >= :desde")
+    List<LocalDateTime> momentosDevolucionDesde(@Param("desde") LocalDate desde);
 }

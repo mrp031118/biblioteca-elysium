@@ -1,5 +1,9 @@
 package com.biblioteca.web.repository;
 
+import java.util.Collection;
+
+import java.time.LocalDateTime;
+
 import com.biblioteca.web.entity.Rol;
 import java.util.List;
 import jakarta.persistence.LockModeType;
@@ -42,4 +46,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     /** Los usuarios que tienen ese rol (usuario_rol). */
     List<Usuario> findByRolesNombre(Rol.Nombre nombre);
+
+    // ---- Administrador: personal, cuentas y reportes ----
+
+    /** Usuarios que tienen al menos uno de esos roles, sin repetir. */
+    @Query("select distinct u from Usuario u join u.roles r where r.nombre in :nombres")
+    List<Usuario> conAlgunRol(@Param("nombres") Collection<Rol.Nombre> nombres);
+
+    /** Cuántos usuarios con ese rol se registraron desde ese momento ("lectores nuevos"). */
+    @Query("select count(distinct u) from Usuario u join u.roles r where r.nombre = :rol and u.fechaRegistro >= :desde")
+    long contarConRolDesde(@Param("rol") Rol.Nombre rol, @Param("desde") LocalDateTime desde);
+
+    /** Cuántos usuarios con ese rol están en ese estado. */
+    @Query("select count(distinct u) from Usuario u join u.roles r where r.nombre = :rol and u.estado = :estado")
+    long contarConRolYEstado(@Param("rol") Rol.Nombre rol, @Param("estado") Usuario.Estado estado);
 }

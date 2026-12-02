@@ -1530,3 +1530,169 @@ img {
         grid-template-columns: 1fr;
     }
 }
+/* =====================================================================
+   FOTO REAL DE LA PORTADA (la imagen que se subió al registrar el libro)
+   Cubre la tapa dibujada; si la imagen no existe o falla, se quita y vuelve la tapa dibujada.
+   Se usa en las tarjetas del lector y del público, en Recepción y en el Administrador.
+   ===================================================================== */
+.con-foto {
+    position: relative;
+    overflow: hidden;
+}
+
+.foto-portada {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;                /* llena la tapa sin deformar la imagen */
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.con-foto .itarjeta__estado {
+    z-index: 2;                       /* la etiqueta "Disponible / Agotado" queda encima de la foto */
+}
+
+/* =====================================================================
+   MEJORAS COMUNES (js/mejoras.js)
+   ===================================================================== */
+
+/* ---- Tarjeta de libro: toda la tarjeta abre el libro ---- */
+.tarjeta--clicable {
+    cursor: pointer;
+}
+
+/* ---- Filtro de categorías: un solo desplegable ---- */
+.filtros__categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px 0 16px;
+    border: 1px solid var(--borde, #dfe5e8);
+    border-radius: 4px;
+    background: var(--crema, #faf8f4);
+    color: var(--navy, #12324a);
+}
+
+.filtros__categoria i {
+    font-size: 17px;
+    opacity: .7;
+}
+
+.filtros__categoria select {
+    min-width: 210px;
+    height: 50px;
+    padding: 0 30px 0 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: inherit;
+    cursor: pointer;
+}
+
+.filtros__categoria select:focus {
+    outline: none;
+}
+
+.filtros__categoria:focus-within {
+    border-color: var(--navy, #12324a);
+}
+
+/* ---- Búsqueda en vivo: sin coincidencias ---- */
+.busqueda-vacia {
+    margin: 22px 0 0;
+    padding: 18px;
+    text-align: center;
+    color: #6b7780;
+    background: #f5f7f8;
+    border-radius: 6px;
+}
+
+.busqueda-vacia i {
+    margin-right: 6px;
+}
+
+/* ---- Validación al escribir: rojo con aviso / verde con check ---- */
+.icontrol.is-valid {
+    border-color: #2e8b57 !important;
+    box-shadow: 0 0 0 3px rgba(46, 139, 87, .12);
+}
+
+.icontrol.is-invalid {
+    border-color: #c0392b !important;
+    box-shadow: 0 0 0 3px rgba(192, 57, 43, .12);
+}
+
+.campo-aviso {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.campo-aviso--ok {
+    color: #2e8b57;
+}
+
+.campo-aviso--error {
+    color: #c0392b;
+}
+
+/* ---- Pantalla de carga ---- */
+.carga {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: grid;
+    place-items: center;
+    background: rgba(10, 30, 45, .45);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .2s, visibility .2s;
+}
+
+.carga--visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.carga__caja {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 28px 36px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 20px 40px rgba(10, 30, 45, .25);
+}
+
+.carga__giro {
+    width: 42px;
+    height: 42px;
+    border: 4px solid #e3e9ec;
+    border-top-color: #17405f;
+    border-radius: 50%;
+    animation: carga-giro .8s linear infinite;
+}
+
+.carga__texto {
+    margin: 0;
+    font-weight: 500;
+    color: #17405f;
+}
+
+@keyframes carga-giro {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carga__giro { animation-duration: 2.4s; }
+}

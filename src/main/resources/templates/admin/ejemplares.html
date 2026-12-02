@@ -65,7 +65,7 @@
                     <input type="hidden" name="estado" th:if="${estado != null}" th:value="${estado}">
                     <div class="vcampo__caja">
                         <i class="bi bi-search"></i>
-                        <input type="search" name="q" th:value="${q}"
+                        <input type="search" name="q" data-busqueda-viva th:value="${q}"
                                placeholder="Buscar por código, título o autor…" aria-label="Buscar ejemplares">
                         <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/admin/ejemplares(estado=${estado})}">Limpiar</a>
                     </div>
@@ -99,7 +99,10 @@
                             <td class="mnum" th:text="${e.veces}">2</td>
                             <td>
                                 <div class="adm-acciones">
+                                    <span class="adm-icono" th:if="${e.prestado()}" style="opacity:.45;cursor:not-allowed"
+                                          title="Está prestada: no se puede editar hasta que la devuelvan" aria-label="No se puede editar: copia prestada"><i class="bi bi-lock"></i></span>
                                     <button type="button" class="adm-icono js-editar" data-modal="#modalForm" title="Corregir" aria-label="Corregir ejemplar"
+                                            th:unless="${e.prestado()}"
                                             th:attr="data-campo-id=${e.id}, data-campo-codigo=${e.codigo}, data-campo-ubicacion-id=${e.ubicacionId},
                                                      data-campo-estado=${e.estado}, data-campo-libro-texto=${e.libro}"><i class="bi bi-pencil"></i></button>
                                     <!-- Solo se puede eliminar una copia que nunca se prestó -->

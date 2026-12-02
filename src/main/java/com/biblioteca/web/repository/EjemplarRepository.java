@@ -1,5 +1,9 @@
 package com.biblioteca.web.repository;
 
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.List;
 import java.util.Optional;
@@ -47,4 +51,14 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
     long countByLibroId(Long libroId);
 
     long countByUbicacionId(Long ubicacionId);
+
+    // ---- Reportes del Administrador ----
+
+    /** Ejemplares ingresados por cada recepcionista desde ese momento. Cada fila: [usuario_id, cantidad]. */
+    @Query("select e.registradoPor.id, count(e) from Ejemplar e where e.fechaIngreso >= :desde group by e.registradoPor.id")
+    List<Object[]> contarIngresosPorPersonaDesde(@Param("desde") LocalDateTime desde);
+
+    /** Momento de ingreso de cada ejemplar desde ese momento (para agruparlos por turno). */
+    @Query("select e.fechaIngreso from Ejemplar e where e.fechaIngreso >= :desde")
+    List<LocalDateTime> momentosIngresoDesde(@Param("desde") LocalDateTime desde);
 }

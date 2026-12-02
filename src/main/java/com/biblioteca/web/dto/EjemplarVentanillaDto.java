@@ -13,5 +13,6 @@ public record EjemplarVentanillaDto(
         String portada,
         int paginas,
         String ubicacion,
-        String estado) {
+        String estado,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Gestión de turnos')}"></head>
+<body class="lector recepcion admin">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/admin :: menu('turnos')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/admin :: barra('Gestión de turnos')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Administración · Equipo</p>
+                    <h1 class="ltitulo">Gestión de turnos</h1>
+                    <p class="lsub">Define las horas de cada turno y qué días atiende cada recepcionista. La ventanilla solo se abre dentro del turno asignado.</p>
+                </div>
+                <button type="button" class="boton boton--secundario js-nuevo" data-modal="#modalTurno">Añadir turno <i class="bi bi-plus-lg"></i></button>
+            </section>
+
+            <!-- Turnos -->
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Horarios de atención</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Turnos</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(turnos)} + (${#lists.size(turnos)} == 1 ? ' turno' : ' turnos')">2 turnos</span>
+                </header>
+                <div class="mscroll" th:if="${!turnos.isEmpty()}">
+                    <table class="mtabla">
+                        <thead><tr><th>Turno</th><th>Horario</th><th class="mnum">Recepcionistas</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${turnos}">
+                            <td><strong th:text="${t.nombre}">Mañana</strong></td>
+                            <td><span class="mbadge mbadge--info"><i class="bi bi-clock"></i> <span th:text="${t.horario}">08:00 – 14:00</span></span></td>
+                            <td class="mnum" th:text="${t.personas}">2</td>
+                            <td>
+                                <div class="adm-acciones">
+                                    <button type="button" class="adm-icono js-editar" data-modal="#modalTurno" title="Editar" aria-label="Editar turno"
+                                            th:attr="data-campo-id=${t.id}, data-campo-nombre=${t.nombreBase}, data-campo-inicio=${t.inicio}, data-campo-fin=${t.fin}"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="adm-icono adm-icono--peligro js-eliminar" data-modal="#modalEliminar" title="Eliminar" aria-label="Eliminar turno"
+                                            th:if="${!t.usado}"
+                                            th:attr="data-action=@{/admin/turnos/{id}/eliminar(id=${t.id})}, data-nombre=${t.nombre}"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lvacio" th:if="${turnos.isEmpty()}"><i class="bi bi-clock"></i><p>Aún no hay turnos. Añade al menos uno (por ejemplo, Mañana de 08:00 a 14:00).</p></div>
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Los turnos no pueden cruzarse: así cada préstamo o cobro cuenta en un solo turno en los reportes. Un turno que ya tuvo personal asignado no se elimina.</p>
+            </article>
+
+            <!-- Horario semanal -->
+            <article class="lcard lcard--sep">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Ventanilla</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Horario semanal de recepción</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(horarios)} + (${#lists.size(horarios)} == 1 ? ' recepcionista' : ' recepcionistas')">4 recepcionistas</span>
+                </header>
+
+                <div class="mscroll" th:if="${!horarios.isEmpty()}">
+                    <table class="mtabla">
+                        <thead>
+                        <tr>
+                            <th>Recepcionista</th>
+                            <th th:each="c : ${horarios[0].celdas}" th:text="${c.corto}">Lun</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="h : ${horarios}">
+                            <td><strong th:text="${h.nombre}">Ana Castillo</strong>
+                                <small th:text="${h.resumen}">Lun a Vie</small></td>
+                            <td th:each="c : ${h.celdas}">
+                                <span class="mbadge mbadge--info" th:each="t : ${c.turnos}" th:text="${t}" style="margin:2px 2px 2px 0">Mañana</span>
+                                <span class="iayuda" th:if="${c.turnos.isEmpty()}">—</span>
+                            </td>
+                            <td>
+                                <div class="adm-acciones">
+                                    <button type="button" class="adm-icono js-editar" data-modal="#modalHorario" title="Editar horario" aria-label="Editar horario"
+                                            th:attr="data-campo-id=${h.usuarioId}, data-campo-nombre-texto=${h.nombre},
+                                                     data-campo-lunes=${h.csv('LUNES')}, data-campo-martes=${h.csv('MARTES')},
+                                                     data-campo-miercoles=${h.csv('MIERCOLES')}, data-campo-jueves=${h.csv('JUEVES')},
+                                                     data-campo-viernes=${h.csv('VIERNES')}, data-campo-sabado=${h.csv('SABADO')},
+                                                     data-campo-domingo=${h.csv('DOMINGO')}"><i class="bi bi-calendar-week"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lvacio" th:if="${horarios.isEmpty()}">
+                    <i class="bi bi-person-badge"></i>
+                    <p>No hay recepcionistas activas. Créalas primero en <a th:href="@{/admin/personal}">Gestión de personal</a>.</p>
+                </div>
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Los cambios rigen desde hoy. El horario anterior no se borra: queda en el historial para los reportes.</p>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: añadir / editar turno ===================== -->
+<div class="modal fade vmodal" id="modalTurno" tabindex="-1" aria-labelledby="modalTurnoTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Turnos</p>
+                    <h2 class="lcard__titulo" id="modalTurnoTitulo" data-modal-titulo data-nuevo="Añadir turno" data-editar="Editar turno">Añadir turno</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form th:action="@{/admin/turnos/guardar}" method="post" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" name="id">
+                    <div class="icampo">
+                        <label for="nombre">Nombre</label>
+                        <input class="icontrol" type="text" id="nombre" name="nombre" maxlength="20" required placeholder="Ej. MANANA, TARDE, NOCHE">
+                        <p class="iayuda">Se guarda en mayúsculas y sin Ñ (MAÑANA → MANANA); en pantalla se ve «Mañana».</p>
+                    </div>
+                    <div class="igrid2">
+                        <div class="icampo">
+                            <label for="inicio">Hora de inicio</label>
+                            <input class="icontrol" type="time" id="inicio" name="inicio" required>
+                        </div>
+                        <div class="icampo">
+                            <label for="fin">Hora de fin</label>
+                            <input class="icontrol" type="time" id="fin" name="fin" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario">Guardar <i class="bi bi-check2"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Ventana: horario semanal de una recepcionista ===================== -->
+<div class="modal fade vmodal" id="modalHorario" tabindex="-1" aria-labelledby="modalHorarioTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Horario semanal</p>
+                    <h2 class="lcard__titulo" id="modalHorarioTitulo" data-modal-titulo data-nuevo="Editar horario" data-editar="Editar horario">Editar horario</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <!-- El formulario va DENTRO del cuerpo y los botones lo apuntan con form="formHorario":
+                 así, aunque la tabla de días sea larga, Cancelar/Guardar siempre quedan visibles abajo -->
+            <div class="modal-body">
+                <form id="formHorario" th:action="@{/admin/turnos/horario}" method="post" autocomplete="off">
+                    <input type="hidden" name="id">
+                    <div class="icampo">
+                        <label for="nombreTexto">Recepcionista</label>
+                        <input class="icontrol" type="text" id="nombreTexto" name="nombreTexto" readonly tabindex="-1">
+                        <p class="iayuda">Aquí solo se elige el horario. Para cambiar su nombre, correo o celular ve a
+                            <a th:href="@{/admin/personal}">Gestión de personal</a> → <i class="bi bi-pencil"></i> Editar.</p>
+                    </div>
+                    <div class="icampo" th:if="${!turnos.isEmpty()}">
+                        <span class="icampo__lbl">Marca los turnos de cada día</span>
+                        <div class="mscroll">
+                            <table class="mtabla mtabla--modal">
+                                <thead><tr><th>Día</th><th th:each="t : ${turnos}" class="mnum" th:text="${t.nombre}">Mañana</th></tr></thead>
+                                <tbody>
+                                <tr th:each="d : ${dias}">
+                                    <td th:text="${d.nombre}">Lunes</td>
+                                    <td th:each="t : ${turnos}" class="mnum">
+                                        <input type="checkbox" th:name="${d.clave}" th:value="${t.id}"
+                                               th:attr="aria-label=${t.nombre}" style="width:18px;height:18px">
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="iayuda">Un día sin casillas marcadas es su día libre.</p>
+                    </div>
+                    <div class="lvacio" th:if="${turnos.isEmpty()}"><p>Primero crea al menos un turno.</p></div>
+                </form>
+            </div>
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formHorario" class="boton boton--primario">Guardar horario <i class="bi bi-check2"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Ventana: confirmar eliminación ===================== -->
+<div class="modal fade vmodal" id="modalEliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo">Eliminar turno</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/admin/turnos/0/eliminar}">
+                <div class="modal-body">
+                    <p class="adm-confirmar">¿Eliminar el turno <strong data-eliminar-nombre>este turno</strong>? Esta acción no se puede deshacer.</p>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--peligro">Sí, eliminar <i class="bi bi-trash"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

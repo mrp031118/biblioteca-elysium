@@ -25,7 +25,7 @@
                     <h1 class="ltitulo">Reportes y análisis</h1>
                     <p class="lsub">Datos que ayudan a hacer crecer nuestra comunidad lectora.</p>
                 </div>
-                <a class="boton boton--secundario" href="#desempeno">Consultar reporte <i class="bi bi-file-earmark-bar-graph"></i></a>
+                <a class="boton boton--secundario" href="#desempeno">Ver desempeño del personal <i class="bi bi-file-earmark-bar-graph"></i></a>
             </section>
 
             <!-- KPI -->
@@ -56,6 +56,13 @@
                 </article>
             </section>
 
+            <!-- Período del ranking, las secciones y el desempeño -->
+            <nav class="ifiltros" aria-label="Período del reporte" style="margin-top:28px">
+                <a th:href="@{/admin/reportes(periodo='mes')}" th:classappend="${periodo == 'mes'} ? 'activo'">Este mes</a>
+                <a th:href="@{/admin/reportes(periodo='anio')}" th:classappend="${periodo == 'anio'} ? 'activo'">Este año</a>
+                <a th:href="@{/admin/reportes(periodo='todo')}" th:classappend="${periodo == 'todo'} ? 'activo'">Desde el inicio</a>
+            </nav>
+
             <!-- Tendencia + ranking -->
             <section class="adm-fila">
                 <article class="lcard">
@@ -80,14 +87,15 @@
                 <article class="lcard">
                     <header class="lcard__cab lcard__cab--lista">
                         <div>
-                            <p class="sobretitulo">Ranking de colección</p>
+                            <p class="sobretitulo" th:text="'Ranking de colección · ' + ${periodoTexto}">Ranking de colección</p>
                             <h2 class="lcard__titulo lcard__titulo--grande">Más solicitados</h2>
                         </div>
                     </header>
-                    <ul class="adm-rank">
+                    <div class="lvacio" th:if="${solicitados.isEmpty()}"><i class="bi bi-book"></i><p>Aún no hay préstamos en este período.</p></div>
+                    <ul class="adm-rank" th:if="${!solicitados.isEmpty()}">
                         <li th:each="l : ${solicitados}">
                             <span class="adm-rank__num" th:text="${#numbers.formatInteger(l.puesto, 2)}">01</span>
-                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
+                            <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono} + (${l.imagen != null and !#strings.isEmpty(l.imagen)} ? ' con-foto' : '')" aria-hidden="true"><b th:text="${l.titulo}">Título</b><img class="foto-portada" th:if="${l.imagen != null and !#strings.isEmpty(l.imagen)}" th:src="${l.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()"></div>
                             <div class="adm-rank__datos"><h4 th:text="${l.titulo}">Cien años de soledad</h4><p th:text="${l.autor}">Gabriel García Márquez</p></div>
                             <span class="adm-rank__cifra" th:text="${l.prestamos} + ' préstamos'">42 préstamos</span>
                         </li>
@@ -99,11 +107,12 @@
             <article class="lcard">
                 <header class="lcard__cab lcard__cab--lista">
                     <div>
-                        <p class="sobretitulo">Intereses de la comunidad</p>
+                        <p class="sobretitulo" th:text="'Intereses de la comunidad · ' + ${periodoTexto}">Intereses de la comunidad</p>
                         <h2 class="lcard__titulo lcard__titulo--grande">Préstamos por sección</h2>
                     </div>
                 </header>
-                <ul class="adm-hbarras">
+                <div class="lvacio" th:if="${secciones.isEmpty()}"><i class="bi bi-geo-alt"></i><p>Aún no hay préstamos en este período.</p></div>
+                <ul class="adm-hbarras" th:if="${!secciones.isEmpty()}">
                     <li th:each="s : ${secciones}">
                         <span th:text="${s.nombre}">Literatura</span>
                         <div class="adm-hbarras__pista"><i th:style="|width:${s.porcentaje}%|"></i></div>
@@ -116,11 +125,13 @@
             <section id="desempeno">
                 <header class="lcard__cab lcard__cab--lista" style="margin-top:36px">
                     <div>
-                        <p class="sobretitulo">Desempeño del personal</p>
+                        <p class="sobretitulo" th:text="'Desempeño del personal · ' + ${periodoTexto}">Desempeño del personal</p>
                         <h2 class="lcard__titulo lcard__titulo--grande">Por turno</h2>
                     </div>
                 </header>
-                <div class="adm-turnos">
+                <p class="iayuda" style="margin:0 0 14px">Cada operación cuenta en el turno cuyo horario incluye la hora en que se hizo. «Recepcionistas» son las asignadas hoy a ese turno.</p>
+                <div class="lvacio" th:if="${turnos.isEmpty()}"><i class="bi bi-clock"></i><p>No hay turnos registrados. Créalos en <a th:href="@{/admin/turnos}">Gestión de turnos</a>.</p></div>
+                <div class="adm-turnos" th:if="${!turnos.isEmpty()}">
                     <article class="adm-turno" th:each="t : ${turnos}">
                         <header>
                             <h3 th:text="${t.nombre}">Mañana</h3>
@@ -140,11 +151,12 @@
                 <article class="lcard">
                     <header class="lcard__cab lcard__cab--lista">
                         <div>
-                            <p class="sobretitulo">Registro por persona</p>
+                            <p class="sobretitulo" th:text="'Registro por persona · ' + ${periodoTexto}">Registro por persona</p>
                             <h2 class="lcard__titulo lcard__titulo--grande">Por recepcionista</h2>
                         </div>
                     </header>
-                    <div class="mscroll">
+                    <div class="lvacio" th:if="${recepcionistas.isEmpty()}"><i class="bi bi-person-badge"></i><p>Aún no hay recepcionistas ni operaciones en este período.</p></div>
+                    <div class="mscroll" th:if="${!recepcionistas.isEmpty()}">
                         <table class="mtabla">
                             <thead>
                             <tr><th>Recepcionista</th><th>Turno</th><th class="mnum">Préstamos</th><th class="mnum">Devoluciones</th>

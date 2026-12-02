@@ -13,5 +13,6 @@ public record LibroDigitalDto(
         int anio,
         int paginas,
         String portada,
-        String archivoUrl) {
+        String archivoUrl,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

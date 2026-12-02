@@ -19,24 +19,26 @@
             <div class="filtros">
                 <form class="filtros__buscar" th:action="@{/catalogo}" method="get" role="search">
                     <i class="bi bi-search"></i>
-                    <input type="search" name="q" th:value="${filtro.q}"
+                    <input type="search" name="q" data-busqueda-viva th:value="${filtro.q}"
                            placeholder="Buscar por título, autor o categoría…"
                            aria-label="Buscar en el catálogo">
                     <input type="hidden" name="categoria" th:value="${filtro.categoria}">
                 </form>
 
-                <nav class="filtros__categorias" aria-label="Categorías">
-                    <a class="chip" th:each="c : ${categorias}"
-                       th:text="${c}"
-                       th:href="${c == 'Todos'} ? @{/catalogo(q=${filtro.q})} : @{/catalogo(categoria=${c}, q=${filtro.q})}"
-                       th:classappend="${c == filtro.categoria} ? 'chip--activo'"
-                       th:attr="aria-current=${c == filtro.categoria} ? 'true' : null">Todos</a>
-                </nav>
+                <label class="filtros__categoria">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <select data-navegar aria-label="Filtrar por categoría">
+                        <option th:each="c : ${categorias}"
+                                th:value="${c == 'Todos'} ? @{/catalogo(q=${filtro.q})} : @{/catalogo(categoria=${c}, q=${filtro.q})}"
+                                th:text="${c == 'Todos'} ? 'Todas las categorías' : ${c}"
+                                th:selected="${c == filtro.categoria or (c == 'Todos' and filtro.categoria == null)}">Todas las categorías</option>
+                    </select>
+                </label>
             </div>
 
             <!-- ===== RESULTADOS ===== -->
             <div class="resultados">
-                <span>Mostrando <strong th:text="${#lists.size(libros)}">8</strong>
+                <span>Mostrando <strong data-contador th:text="${#lists.size(libros)}">8</strong>
                     <span th:text="${#lists.size(libros) == 1} ? 'resultado' : 'resultados'">resultados</span></span>
                 <span class="resultados__nota"><i class="bi bi-sliders"></i> Disponibilidad sujeta a cambios</span>
             </div>

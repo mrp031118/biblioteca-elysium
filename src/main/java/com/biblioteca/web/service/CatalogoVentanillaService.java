@@ -80,6 +80,6 @@ public class CatalogoVentanillaService {
     private CatalogoLibroDto aDto(LibroRecepcionDto l, int enCola, List<String> estantes) {
         String ubicaciones = estantes.stream().distinct().sorted().collect(Collectors.joining(", "));
         return new CatalogoLibroDto(l.id(), l.titulo(), l.autores(), l.editorial(), l.isbn(), l.paginas(), l.fisico(),
-                l.plazoDias(), l.disponibles(), l.total(), enCola, ubicaciones, l.tono());
+                l.plazoDias(), l.disponibles(), l.total(), enCola, ubicaciones, l.tono(), l.imagen());
     }
 }

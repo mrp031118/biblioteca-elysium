@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Supervisión de cuentas')}"></head>
+<body class="lector recepcion admin">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/admin :: menu('cuentas')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/admin :: barra('Supervisión de cuentas')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Administración · Equipo</p>
+                    <h1 class="ltitulo">Supervisión de cuentas</h1>
+                    <p class="lsub">Revisa a los lectores, levanta bloqueos (incluido el permanente) y da de baja cuentas sin borrar su historial.</p>
+                </div>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-people"></i></span>
+                    <span class="lstat__etiqueta">Lectores registrados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.lectores, 2)}">120</strong>
+                    <small th:text="${resumen.activos} + ' activos'">110 activos</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="lstat__etiqueta">Bloqueo temporal</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.bloqueados, 2)}">02</strong>
+                    <small>Se levanta al devolver y pagar</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--lila"><i class="bi bi-lock"></i></span>
+                    <span class="lstat__etiqueta">Bloqueo permanente</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.permanentes, 2)}">01</strong>
+                    <small>Solo lo levanta un administrador</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-person-dash"></i></span>
+                    <span class="lstat__etiqueta">Dados de baja</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.inactivos, 2)}">00</strong>
+                    <small>No pueden iniciar sesión</small>
+                </article>
+            </section>
+
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Bloqueados primero</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Cuentas de lectores</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(cuentas)} + (${#lists.size(cuentas)} == 1 ? ' cuenta' : ' cuentas')">12 cuentas</span>
+                </header>
+
+                <form class="rbuscar" style="margin-top:20px" th:action="@{/admin/cuentas}" method="get" role="search" autocomplete="off">
+                    <input type="hidden" name="estado" th:if="${estado != null}" th:value="${estado}">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" data-busqueda-viva th:value="${q}" placeholder="Buscar por nombre, DNI, correo o N° de lector…" aria-label="Buscar cuentas">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/admin/cuentas(estado=${estado})}">Limpiar</a>
+                    </div>
+                </form>
+
+                <nav class="ifiltros" aria-label="Filtrar por estado">
+                    <a th:href="@{/admin/cuentas(q=${q})}" th:classappend="${estado == null} ? 'activo'">Todas</a>
+                    <a th:href="@{/admin/cuentas(q=${q}, estado='ACTIVO')}" th:classappend="${estado == 'ACTIVO'} ? 'activo'">Activas</a>
+                    <a th:href="@{/admin/cuentas(q=${q}, estado='BLOQUEADO')}" th:classappend="${estado == 'BLOQUEADO'} ? 'activo'">Bloqueo temporal</a>
+                    <a th:href="@{/admin/cuentas(q=${q}, estado='BLOQUEADO_PERMANENTE')}" th:classappend="${estado == 'BLOQUEADO_PERMANENTE'} ? 'activo'">Bloqueo permanente</a>
+                    <a th:href="@{/admin/cuentas(q=${q}, estado='INACTIVO')}" th:classappend="${estado == 'INACTIVO'} ? 'activo'">De baja</a>
+                </nav>
+
+                <div class="mscroll" th:if="${!cuentas.isEmpty()}">
+                    <table class="mtabla">
+                        <thead>
+                        <tr><th>Lector</th><th>Contacto</th><th>Estado</th><th class="mnum">Préstamos</th><th class="mnum">Debe</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${cuentas}">
+                            <td><strong th:text="${c.nombre}">María González</strong>
+                                <small th:text="${c.numero} + ' · DNI ' + ${c.dni}">BN-2026-00010 · DNI 70123456</small>
+                                <small th:if="${c.personal}">También es parte del personal</small></td>
+                            <td><span th:text="${c.correo}">maria@correo.com</span>
+                                <small th:text="${c.telefono} + ' · desde ' + ${c.registro}">987654321 · desde 5 oct 2026</small></td>
+                            <td>
+                                <span class="mbadge mbadge--aldia" th:if="${c.estado == 'ACTIVO'}">Activa</span>
+                                <span class="mbadge mbadge--aviso" th:if="${c.estado == 'BLOQUEADO'}"><i class="bi bi-hourglass-split"></i> Bloqueo temporal</span>
+                                <span class="mbadge mbadge--bloqueado" th:if="${c.estado == 'BLOQUEADO_PERMANENTE'}"><i class="bi bi-lock-fill"></i> Bloqueo permanente</span>
+                                <span class="mbadge mbadge--gris" th:if="${c.estado == 'INACTIVO'}">De baja</span>
+                                <small th:if="${c.vecesBloqueado > 0}" th:text="'Bloqueado ' + ${c.vecesBloqueado} + (${c.vecesBloqueado == 1} ? ' vez' : ' veces')">Bloqueado 1 vez</small>
+                            </td>
+                            <td class="mnum"><span th:text="${c.prestamosAbiertos}">1</span>
+                                <small th:if="${c.conRetraso > 0}" th:text="${c.conRetraso} + ' con retraso (máx. ' + ${c.maxDiasRetraso} + (${c.maxDiasRetraso == 1} ? ' día)' : ' días)')">1 con retraso (máx. 4 días)</small></td>
+                            <td class="mnum"><strong th:if="${c.debe()}" th:text="'S/ ' + ${#numbers.formatDecimal(c.deuda, 1, 2)}">S/ 16.00</strong>
+                                <span th:unless="${c.debe()}" class="iayuda">—</span></td>
+                            <td>
+                                <div class="adm-acciones">
+                                    <!-- Levantar bloqueo (temporal o permanente) -->
+                                    <button type="button" class="adm-icono js-confirmar" data-modal="#modalDesbloquear" title="Desbloquear" aria-label="Desbloquear"
+                                            th:if="${c.bloqueada()}"
+                                            th:attr="data-action=@{/admin/cuentas/{id}/desbloquear(id=${c.id})}, data-nombre=${c.nombre}"><i class="bi bi-unlock"></i></button>
+                                    <!-- Bloqueo permanente manual -->
+                                    <button type="button" class="adm-icono adm-icono--peligro js-confirmar" data-modal="#modalConfirmar" title="Bloquear" aria-label="Bloquear"
+                                            th:if="${c.estado == 'ACTIVO' or c.estado == 'BLOQUEADO'}"
+                                            th:attr="data-action=@{/admin/cuentas/{id}/bloquear(id=${c.id})}, data-nombre=${c.nombre},
+                                                     data-titulo='Bloqueo permanente', data-boton='Sí, bloquear',
+                                                     data-texto='No podrá pedir préstamos ni reservar hasta que un administrador lo desbloquee. Úsalo solo ante una falta grave.'"><i class="bi bi-lock"></i></button>
+                                    <!-- Baja lógica -->
+                                    <button type="button" class="adm-icono js-confirmar" data-modal="#modalConfirmar" title="Dar de baja" aria-label="Dar de baja"
+                                            th:if="${c.estado == 'ACTIVO' and !c.personal}"
+                                            th:attr="data-action=@{/admin/cuentas/{id}/activacion(id=${c.id})}, data-nombre=${c.nombre},
+                                                     data-titulo='Dar de baja la cuenta', data-boton='Sí, dar de baja',
+                                                     data-texto='No podrá iniciar sesión. La cuenta no se borra: su historial se conserva y el DNI sigue reservado.'"><i class="bi bi-person-dash"></i></button>
+                                    <button type="button" class="adm-icono js-confirmar" data-modal="#modalConfirmar" title="Reactivar" aria-label="Reactivar"
+                                            th:if="${c.estado == 'INACTIVO'}"
+                                            th:attr="data-action=@{/admin/cuentas/{id}/activacion(id=${c.id})}, data-nombre=${c.nombre},
+                                                     data-titulo='Reactivar cuenta', data-boton='Sí, reactivar',
+                                                     data-texto='Podrá volver a iniciar sesión con su contraseña.'"><i class="bi bi-person-check"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="lvacio" th:if="${cuentas.isEmpty()}"><i class="bi bi-person-check"></i><p>No hay cuentas con ese filtro.</p></div>
+
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Para levantar un bloqueo, el lector primero debe devolver los libros con 3 días de retraso o más y pagar sus multas en ventanilla;
+                    si no, el sistema lo volvería a bloquear automáticamente.</p>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: desbloquear ===================== -->
+<div class="modal fade vmodal" id="modalDesbloquear" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo">Levantar bloqueo</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/admin/cuentas/0/desbloquear}">
+                <div class="modal-body">
+                    <p class="adm-confirmar">¿Desbloquear la cuenta de <strong data-confirmar-nombre>este lector</strong>? Volverá a poder pedir préstamos y reservar.</p>
+                    <div class="adm-checks" style="grid-template-columns:1fr;margin-top:16px">
+                        <label><input type="checkbox" name="perdonar" value="true"> Reiniciar su historial de bloqueos</label>
+                    </div>
+                    <p class="iayuda">Si lo marcas, un próximo retraso de 3 días lo bloqueará solo temporalmente. Si no, el siguiente bloqueo será permanente.</p>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario">Sí, desbloquear <i class="bi bi-unlock"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Ventana: confirmar (bloquear / dar de baja / reactivar) ===================== -->
+<div class="modal fade vmodal" id="modalConfirmar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo" data-confirmar-titulo>Confirmar</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/admin/cuentas/0/bloquear}">
+                <div class="modal-body">
+                    <p class="adm-confirmar"><strong data-confirmar-nombre>Este lector</strong></p>
+                    <p class="iayuda" data-confirmar-texto>Confirma la acción.</p>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario" data-confirmar-boton>Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

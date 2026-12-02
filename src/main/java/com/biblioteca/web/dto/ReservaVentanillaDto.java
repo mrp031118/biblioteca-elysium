@@ -21,5 +21,6 @@ public record ReservaVentanillaDto(
         String venceIso,
         String venceTexto,
         boolean vencida,
-        boolean venceHoy) {
+        boolean venceHoy,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

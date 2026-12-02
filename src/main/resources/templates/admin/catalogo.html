@@ -65,7 +65,7 @@
 
                 <form class="adm-barra-herr" th:action="@{/admin/catalogo}" method="get" role="search" autocomplete="off">
                     <label class="adm-buscar"><i class="bi bi-search"></i>
-                        <input type="search" name="q" th:value="${q}" placeholder="Buscar por título, autor, editorial o ISBN…" aria-label="Buscar libros"></label>
+                        <input type="search" name="q" data-busqueda-viva th:value="${q}" placeholder="Buscar por título, autor, editorial o ISBN…" aria-label="Buscar libros"></label>
                     <select class="adm-select" name="formato" aria-label="Filtrar por formato" onchange="this.form.submit()">
                         <option value="" th:selected="${formato == null}">Todos los formatos</option>
                         <option value="FISICO" th:selected="${formato == 'FISICO'}">Físicos</option>
@@ -84,7 +84,7 @@
                         <tr th:each="l : ${libros}">
                             <td>
                                 <div class="adm-libro">
-                                    <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono}" aria-hidden="true"><b th:text="${l.titulo}">Título</b></div>
+                                    <div class="adm-cover" th:classappend="'adm-cover--' + ${l.tono} + (${l.portadaUrl != null and !#strings.isEmpty(l.portadaUrl)} ? ' con-foto' : '')" aria-hidden="true"><b th:text="${l.titulo}">Título</b><img class="foto-portada" th:if="${l.portadaUrl != null and !#strings.isEmpty(l.portadaUrl)}" th:src="${l.portadaUrl}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()"></div>
                                     <div><strong th:text="${l.titulo}">Cien años de soledad</strong>
                                         <small th:text="${l.autores}">Gabriel García Márquez</small>
                                         <small th:text="${l.anio != null} ? ${l.categoria} + ' · ' + ${l.anio} : ${l.categoria}">Literatura · 1967</small>
@@ -106,7 +106,11 @@
                             </td>
                             <td>
                                 <div class="adm-acciones">
+                                    <span class="adm-icono" th:if="${l.enPrestamo()}" style="opacity:.45;cursor:not-allowed"
+                                          th:title="${l.prestados == 1} ? 'Tiene 1 copia prestada: no se puede editar hasta que la devuelvan' : 'Tiene ' + ${l.prestados} + ' copias prestadas: no se puede editar hasta que las devuelvan'"
+                                          aria-label="No se puede editar: libro en préstamo"><i class="bi bi-lock"></i></span>
                                     <button type="button" class="adm-icono js-editar" data-modal="#modalLibro" title="Editar" aria-label="Editar libro"
+                                            th:unless="${l.enPrestamo()}"
                                             th:attr="data-campo-id=${l.id}, data-campo-titulo=${l.titulo}, data-campo-isbn=${l.isbn}, data-campo-formato=${l.formato},
                                                      data-campo-editorial-id=${l.editorialId}, data-campo-autores=${l.autorIdsCsv()}, data-campo-paginas=${l.paginas},
                                                      data-campo-portada-url=${l.portadaUrl}, data-campo-archivo-url=${l.archivoUrl},
@@ -165,14 +169,15 @@
 
                         <div class="icampo">
                             <label for="isbn" data-etiqueta-isbn>ISBN (obligatorio en libros físicos)</label>
-                            <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}" inputmode="numeric" placeholder="978-84-9759-220-8">
-                            <p class="iayuda">10 o 13 dígitos. No puede repetirse.</p>
+                            <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}" inputmode="numeric" placeholder="978-84-9759-220-8"
+                                   maxlength="17" data-isbn data-validar="isbn">
+                            <p class="iayuda">10 o 13 dígitos. No puede repetirse. En libros en línea no se usa.</p>
                         </div>
 
                         <div class="icampo">
-                            <label for="editorialId">Editorial</label>
+                            <label for="editorialId" data-etiqueta-editorial>Editorial</label>
                             <select class="icontrol" id="editorialId" name="editorialId" required>
-                                <option value="" disabled th:selected="${form.editorialId == null}">Elige una editorial…</option>
+                                <option value="" th:selected="${form.editorialId == null}">Elige una editorial…</option>
                                 <option th:each="e : ${editoriales}" th:value="${e.id}" th:text="${e.nombre}"
                                         th:selected="${form.editorialId != null and form.editorialId == e.id}">Alfaguara</option>
                             </select>
@@ -190,7 +195,7 @@
 
                         <div class="icampo">
                             <label for="anio">Año de publicación (opcional)</label>
-                            <input class="icontrol" type="number" id="anio" name="anio" th:value="${form.anio}" min="1" max="2100" placeholder="Ej. 1967">
+                            <input class="icontrol" type="number" id="anio" name="anio" th:value="${form.anio}" min="1" th:max="${#dates.year(#dates.createNow())}" placeholder="Ej. 1967" data-validar="anio">
                         </div>
 
                         <div class="icampo icampo--completo">

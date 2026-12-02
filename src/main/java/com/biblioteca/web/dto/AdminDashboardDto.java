@@ -25,7 +25,7 @@ public final class AdminDashboardDto {
         }
     }
 
-    public record LibroSolicitado(int puesto, String titulo, String autor, int prestamos, int tono) {
+    public record LibroSolicitado(int puesto, String titulo, String autor, int prestamos, int tono, String imagen) {
     }
 
     /** Préstamos por sección (ubicacion.seccion): porcentaje del total. */

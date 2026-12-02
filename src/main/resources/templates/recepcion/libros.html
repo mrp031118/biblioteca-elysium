@@ -69,7 +69,7 @@
                     <input type="hidden" name="formato" th:if="${formato != null}" th:value="${formato}">
                     <div class="vcampo__caja">
                         <i class="bi bi-search"></i>
-                        <input type="search" name="q" th:value="${q}"
+                        <input type="search" name="q" data-busqueda-viva th:value="${q}"
                                placeholder="Buscar por título, autor, editorial o ISBN…" aria-label="Buscar libros">
                         <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/recepcion/libros}">Limpiar</a>
                     </div>
@@ -87,7 +87,8 @@
                 <!-- Tarjetas -->
                 <div class="itarjetas" th:if="${!libros.isEmpty()}">
                     <article class="itarjeta" th:each="l : ${libros}">
-                        <div class="itarjeta__portada" th:classappend="'icover--' + ${l.tono}" aria-hidden="true">
+                        <div class="itarjeta__portada" th:classappend="'icover--' + ${l.tono} + (${l.imagen != null and !#strings.isEmpty(l.imagen)} ? ' con-foto' : '')" aria-hidden="true">
+                            <img class="foto-portada" th:if="${l.imagen != null and !#strings.isEmpty(l.imagen)}" th:src="${l.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
                             <span class="itarjeta__estado mbadge mbadge--info" th:if="${!l.fisico}"><i class="bi bi-cloud"></i> En línea</span>
                             <span class="itarjeta__estado mbadge mbadge--bloqueado" th:if="${l.fisico and l.total > 0 and l.disponibles == 0}">Agotado</span>
                             <span class="itarjeta__estado mbadge mbadge--aldia" th:if="${l.fisico and l.disponibles > 0}"
@@ -166,15 +167,16 @@
                         <div class="icampo">
                             <label for="isbn" id="etiquetaIsbn">ISBN (obligatorio en libros físicos)</label>
                             <input class="icontrol" type="text" id="isbn" name="isbn" th:value="${form.isbn}"
-                                   inputmode="numeric" data-siguiente="editorialId" placeholder="978-84-663-2920-0">
-                            <p class="iayuda">Identifica el título, no la copia. 10 o 13 dígitos.</p>
+                                   inputmode="numeric" data-siguiente="editorialId" placeholder="978-84-663-2920-0"
+                                   maxlength="17" data-isbn data-validar="isbn">
+                            <p class="iayuda">Identifica el título, no la copia. 10 o 13 dígitos. En libros en línea no se usa.</p>
                         </div>
 
                         <div class="icampo">
-                            <label for="editorialId">Editorial</label>
+                            <label for="editorialId" id="etiquetaEditorial">Editorial</label>
                             <!-- Las opciones salen de la tabla editorial. El valor 0 significa "agregar una nueva". -->
                             <select class="icontrol" id="editorialId" name="editorialId" required>
-                                <option value="" disabled th:selected="${form.editorialId == null}">Elige una editorial…</option>
+                                <option value="" th:selected="${form.editorialId == null}">Elige una editorial…</option>
                                 <option th:each="e : ${editoriales}" th:value="${e.id}" th:text="${e.nombre}"
                                         th:selected="${form.editorialId != null and form.editorialId == e.id}">Alfaguara</option>
                                 <option value="0" th:selected="${form.editorialId != null and form.editorialId == 0}">+ Agregar una editorial nueva…</option>
@@ -196,7 +198,7 @@
                         <div class="icampo">
                             <label for="anio">Año de publicación (opcional)</label>
                             <input class="icontrol" type="number" id="anio" name="anio" th:value="${form.anio}"
-                                   min="1" max="2100" placeholder="Ej. 1967">
+                                   min="1" th:max="${#dates.year(#dates.createNow())}" placeholder="Ej. 1967" data-validar="anio">
                         </div>
 
                         <div class="icampo icampo--completo">

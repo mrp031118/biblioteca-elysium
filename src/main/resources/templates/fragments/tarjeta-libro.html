@@ -6,7 +6,9 @@
         <a class="corazon" th:href="@{/login}" aria-label="Guardar en favoritos (requiere iniciar sesión)">
             <i class="bi bi-heart"></i>
         </a>
-        <div class="portada" th:classappend="'portada--' + ${libro.portada}">
+        <div class="portada" th:classappend="'portada--' + ${libro.portada} + (${libro.imagen != null and !#strings.isEmpty(libro.imagen)} ? ' con-foto' : '')">
+            <img class="foto-portada" th:if="${libro.imagen != null and !#strings.isEmpty(libro.imagen)}" th:src="${libro.imagen}"
+                 th:alt="|Portada de ${libro.titulo}|" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
             <span class="portada__estrella">✦</span>
             <span class="portada__titulo" th:text="${libro.titulo}">Título</span>
             <span class="portada__linea"></span>

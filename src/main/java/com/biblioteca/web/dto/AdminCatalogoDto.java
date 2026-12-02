@@ -21,7 +21,8 @@ public final class AdminCatalogoDto {
     /** formato: FISICO | EN_LINEA. disponibles se CALCULA contando ejemplares en estado DISPONIBLE. */
     public record Libro(Long id, String isbn, String titulo, Long editorialId, String editorial, String autores,
                         List<Long> autorIds, int paginas, boolean fisico, String formato, String portadaUrl,
-                        String archivoUrl, int disponibles, int total, int tono, String categoria, Integer anio) {
+                        String archivoUrl, int disponibles, int total, int tono, String categoria, Integer anio,
+                        int prestados) {
 
         public boolean agotado() {
             return fisico && total > 0 && disponibles == 0;
@@ -29,6 +30,11 @@ public final class AdminCatalogoDto {
 
         public boolean sinEjemplares() {
             return fisico && total == 0;
+        }
+
+        /** Con alguna copia prestada ahora mismo, el libro no se edita (se vería distinto de lo que tiene el lector). */
+        public boolean enPrestamo() {
+            return prestados > 0;
         }
 
         public String autorIdsCsv() {

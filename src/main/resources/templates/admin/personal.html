@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('Gestión de personal')}"></head>
+<body class="lector recepcion admin">
+<link rel="stylesheet" th:href="@{/css/lector.css}">
+<link rel="stylesheet" th:href="@{/css/recepcion.css}">
+<link rel="stylesheet" th:href="@{/css/ventanilla.css}">
+<link rel="stylesheet" th:href="@{/css/libros.css}">
+<!-- admin.css: piezas propias del administrador (gráficos, ranking, accesos). admin-estructura.css: ajustes sobre la estructura común -->
+<link rel="stylesheet" th:href="@{/css/admin.css}">
+<link rel="stylesheet" th:href="@{/css/admin-estructura.css}">
+
+<div class="lector-app">
+
+    <aside th:replace="~{fragments/admin :: menu('personal')}"></aside>
+
+    <div class="lector-principal">
+        <header th:replace="~{fragments/admin :: barra('Gestión de personal')}"></header>
+
+        <main class="lcontenido">
+
+            <div class="lalerta lalerta--ok" th:if="${mensaje != null}"><i class="bi bi-check-circle"></i><p th:text="${mensaje}">Listo.</p></div>
+            <div class="lalerta lalerta--error" th:if="${error != null and abrirForm == null}"><i class="bi bi-exclamation-triangle"></i><p th:text="${error}">No se pudo completar la acción.</p></div>
+
+            <section class="lcabecera">
+                <div>
+                    <p class="sobretitulo">Administración · Equipo</p>
+                    <h1 class="ltitulo">Gestión de personal</h1>
+                    <p class="lsub">Cuentas del equipo de recepción y de administración. Las cuentas no se borran: se desactivan y su historial se conserva.</p>
+                </div>
+                <button type="button" class="boton boton--primario js-nuevo" data-modal="#modalPersona">Añadir personal <i class="bi bi-person-plus"></i></button>
+            </section>
+
+            <!-- Resumen -->
+            <section class="lstats">
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--azul"><i class="bi bi-people"></i></span>
+                    <span class="lstat__etiqueta">Personal registrado</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.total, 2)}">05</strong>
+                    <small>Recepción y administración</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--verde"><i class="bi bi-person-badge"></i></span>
+                    <span class="lstat__etiqueta">Recepcionistas activas</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.recepcionistas, 2)}">04</strong>
+                    <small>Atienden la ventanilla</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--lila"><i class="bi bi-shield-lock"></i></span>
+                    <span class="lstat__etiqueta">Administradores</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.administradores, 2)}">01</strong>
+                    <small>Acceso total</small>
+                </article>
+                <article class="lstat">
+                    <span class="lcifra__icono lcifra__icono--naranja"><i class="bi bi-person-dash"></i></span>
+                    <span class="lstat__etiqueta">Desactivados</span>
+                    <strong th:text="${#numbers.formatInteger(resumen.inactivos, 2)}">00</strong>
+                    <small>No pueden iniciar sesión</small>
+                </article>
+            </section>
+
+            <article class="lcard">
+                <header class="lcard__cab lcard__cab--lista">
+                    <div>
+                        <p class="sobretitulo">Equipo</p>
+                        <h2 class="lcard__titulo lcard__titulo--grande">Personal de la biblioteca</h2>
+                    </div>
+                    <span class="lcontador" th:text="${#lists.size(personas)} + (${#lists.size(personas)} == 1 ? ' persona' : ' personas')">5 personas</span>
+                </header>
+
+                <form class="rbuscar" style="margin-top:20px" th:action="@{/admin/personal}" method="get" role="search" autocomplete="off">
+                    <div class="vcampo__caja">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" data-busqueda-viva th:value="${q}" placeholder="Buscar por nombre, DNI o correo…" aria-label="Buscar personal">
+                        <a class="vcampo__camara" th:if="${q != null and !q.isBlank()}" th:href="@{/admin/personal}">Limpiar</a>
+                    </div>
+                </form>
+
+                <div class="mscroll" th:if="${!personas.isEmpty()}">
+                    <table class="mtabla">
+                        <thead>
+                        <tr><th>Persona</th><th>DNI · Celular</th><th>Rol</th><th>Turno</th><th>Estado</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${personas}">
+                            <td><strong th:text="${p.nombre}">Ana Castillo</strong>
+                                <span class="mbadge mbadge--gris" th:if="${p.yo}" style="margin-left:6px">Tú</span>
+                                <small th:text="${p.correo}">ana.castillo@biblioteca.pe</small></td>
+                            <td><span th:text="${p.dni}">10000002</span>
+                                <small th:text="${p.telefono}">900000002</small></td>
+                            <td>
+                                <span class="mbadge mbadge--info" th:if="${p.recepcionista}">Recepcionista</span>
+                                <span class="mbadge mbadge--aviso" th:if="${p.admin}">Administrador</span>
+                                <small th:if="${p.lector}">También es lector</small>
+                            </td>
+                            <td><span th:text="${p.turno}">Mañana</span>
+                                <small th:text="${p.dias}">Lun a Vie</small></td>
+                            <td>
+                                <span class="mbadge mbadge--aldia" th:if="${p.estado == 'ACTIVO'}">Activo</span>
+                                <span class="mbadge mbadge--gris" th:if="${p.estado == 'INACTIVO'}">Desactivado</span>
+                                <span class="mbadge mbadge--bloqueado" th:if="${p.estado == 'BLOQUEADO' or p.estado == 'BLOQUEADO_PERMANENTE'}"><i class="bi bi-lock-fill"></i> Bloqueado como lector</span>
+                                <small th:text="'Desde ' + ${p.registro}">Desde 5 oct 2026</small>
+                            </td>
+                            <td>
+                                <div class="adm-acciones">
+                                    <button type="button" class="adm-icono js-editar" data-modal="#modalPersona" title="Editar" aria-label="Editar"
+                                            th:attr="data-campo-id=${p.id}, data-campo-nombres=${p.nombres}, data-campo-apellidos=${p.apellidos},
+                                                     data-campo-dni=${p.dni}, data-campo-correo=${p.correo}, data-campo-telefono=${p.telefono},
+                                                     data-campo-roles=${p.rolesCsv()}"><i class="bi bi-pencil"></i></button>
+                                    <a class="adm-icono" th:if="${p.recepcionista and p.activo()}" th:href="@{/admin/turnos}" title="Ver horario" aria-label="Ver horario"><i class="bi bi-clock"></i></a>
+                                    <!-- Desactivar / reactivar (nunca a uno mismo) -->
+                                    <button type="button" class="adm-icono adm-icono--peligro js-confirmar" data-modal="#modalConfirmar" title="Desactivar" aria-label="Desactivar"
+                                            th:if="${!p.yo and p.estado == 'ACTIVO'}"
+                                            th:attr="data-action=@{/admin/personal/{id}/estado(id=${p.id})}, data-nombre=${p.nombre},
+                                                     data-titulo='Desactivar cuenta', data-boton='Sí, desactivar',
+                                                     data-texto='No podrá iniciar sesión y se cerrará su horario de ventanilla. Su historial se conserva y puedes reactivarla cuando quieras.'"><i class="bi bi-person-dash"></i></button>
+                                    <button type="button" class="adm-icono js-confirmar" data-modal="#modalConfirmar" title="Reactivar" aria-label="Reactivar"
+                                            th:if="${p.estado == 'INACTIVO'}"
+                                            th:attr="data-action=@{/admin/personal/{id}/estado(id=${p.id})}, data-nombre=${p.nombre},
+                                                     data-titulo='Reactivar cuenta', data-boton='Sí, reactivar',
+                                                     data-texto='Podrá volver a iniciar sesión con su contraseña. Si atiende ventanilla asígnale de nuevo su horario.'"><i class="bi bi-person-check"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="lvacio" th:if="${personas.isEmpty()}"><i class="bi bi-people"></i><p>No hay personal con esa búsqueda.</p></div>
+
+                <p class="iayuda" style="margin-top:14px"><i class="bi bi-info-circle"></i>
+                    Si la persona ya tiene cuenta de lector (mismo DNI y correo), al añadirla solo se le agrega el rol y conserva su contraseña.
+                    Para cambiar la contraseña de alguien del equipo, edítalo y escribe una nueva.</p>
+            </article>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===================== Ventana: añadir / editar personal ===================== -->
+<div class="modal fade vmodal" id="modalPersona" tabindex="-1" aria-labelledby="modalPersonaTitulo" aria-hidden="true"
+     th:attr="data-abrir=${abrirForm != null}">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div>
+                    <p class="sobretitulo">Equipo</p>
+                    <h2 class="lcard__titulo" id="modalPersonaTitulo" data-modal-titulo data-nuevo="Añadir personal" data-editar="Editar personal"
+                        th:text="${form.id != null} ? 'Editar personal' : 'Añadir personal'">Añadir personal</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <!-- El formulario va DENTRO del cuerpo y los botones lo apuntan con form="formPersona":
+                 así, en ventanas con scroll, los botones Cancelar/Guardar siempre quedan visibles abajo -->
+            <div class="modal-body">
+                <div class="lalerta lalerta--error" th:if="${error != null and abrirForm != null}" style="margin-top:18px">
+                    <i class="bi bi-exclamation-triangle"></i><p th:text="${error}">Error.</p>
+                </div>
+                <form id="formPersona" th:action="@{/admin/personal/guardar}" method="post" autocomplete="off">
+
+                    <input type="hidden" name="id" th:value="${form.id}">
+                    <div class="igrid2">
+                        <div class="icampo">
+                            <label for="nombres">Nombres</label>
+                            <input class="icontrol" type="text" id="nombres" name="nombres" th:value="${form.nombres}" maxlength="100" required placeholder="Ej. Ana Lucía">
+                        </div>
+                        <div class="icampo">
+                            <label for="apellidos">Apellidos</label>
+                            <input class="icontrol" type="text" id="apellidos" name="apellidos" th:value="${form.apellidos}" maxlength="100" required placeholder="Ej. Castillo Ramos">
+                        </div>
+                        <div class="icampo">
+                            <label for="dni">DNI</label>
+                            <input class="icontrol" type="text" id="dni" name="dni" th:value="${form.dni}" inputmode="numeric" pattern="[0-9]{8}" maxlength="8"
+                                   required placeholder="8 dígitos" data-solo-digitos data-validar="dni" data-solo-crear th:readonly="${form.id != null}">
+                            <p class="iayuda">El DNI no se cambia: identifica a la persona.</p>
+                        </div>
+                        <div class="icampo">
+                            <label for="telefono">Celular</label>
+                            <input class="icontrol" type="text" id="telefono" name="telefono" th:value="${form.telefono}" inputmode="numeric" pattern="9[0-9]{8}" maxlength="9"
+                                   required placeholder="9XXXXXXXX" data-solo-digitos data-validar="celular">
+                        </div>
+                        <div class="icampo icampo--completo">
+                            <label for="correo">Correo</label>
+                            <input class="icontrol" type="email" id="correo" name="correo" th:value="${form.correo}" maxlength="150" required placeholder="nombre@biblioteca.pe">
+                            <p class="iayuda">Con este correo inicia sesión y recupera su contraseña.</p>
+                        </div>
+                        <div class="icampo icampo--completo">
+                            <label for="contrasena">Contraseña</label>
+                            <input class="icontrol" type="password" id="contrasena" name="contrasena" minlength="6" maxlength="72" autocomplete="new-password"
+                                   data-requerido-crear th:required="${form.id == null}" placeholder="Mínimo 6 caracteres">
+                            <p class="iayuda" data-ver-crear th:hidden="${form.id != null}">Contraseña inicial: compártela con la persona y pídele que la cambie con «¿Olvidaste tu contraseña?».</p>
+                            <p class="iayuda" data-ver-editar th:hidden="${form.id == null}">Déjala vacía para no cambiarla.</p>
+                        </div>
+                        <div class="icampo icampo--completo">
+                            <span class="icampo__lbl">Rol</span>
+                            <div class="adm-checks">
+                                <label><input type="checkbox" name="roles" value="RECEPCIONISTA" data-defecto
+                                              th:checked="${form.roles == null or #lists.contains(form.roles, 'RECEPCIONISTA')}"> Recepcionista (ventanilla)</label>
+                                <label><input type="checkbox" name="roles" value="ADMIN"
+                                              th:checked="${form.roles != null and #lists.contains(form.roles, 'ADMIN')}"> Administrador</label>
+                            </div>
+                            <p class="iayuda">Puede tener los dos. El rol de lector (si lo tiene) no se toca.</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer vmodal__pie">
+                <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formPersona" class="boton boton--primario">Guardar <i class="bi bi-check2"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Ventana: confirmar (desactivar / reactivar) ===================== -->
+<div class="modal fade vmodal" id="modalConfirmar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header vmodal__cab">
+                <div><p class="sobretitulo">Confirmar</p><h2 class="lcard__titulo" data-confirmar-titulo>Desactivar cuenta</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/admin/personal/0/estado}">
+                <div class="modal-body">
+                    <p class="adm-confirmar"><strong data-confirmar-nombre>Esta persona</strong></p>
+                    <p class="iayuda" data-confirmar-texto>Confirma la acción.</p>
+                </div>
+                <div class="modal-footer vmodal__pie">
+                    <button type="button" class="boton boton--secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="boton boton--primario" data-confirmar-boton>Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="lector-velo" data-menu-cerrar></div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/lector.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

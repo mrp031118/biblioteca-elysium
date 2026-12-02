@@ -42,7 +42,7 @@
 
                 <ul class="llista">
                     <li class="lprestamo" th:each="h : ${seguir}">
-                        <div class="portada-mini" th:classappend="'portada--' + ${h.portada}" aria-hidden="true">
+                        <div class="portada-mini" th:classappend="'portada--' + ${h.portada} + (${h.imagen != null and !#strings.isEmpty(h.imagen)} ? ' con-foto' : '')" aria-hidden="true"><img class="foto-portada" th:if="${h.imagen != null and !#strings.isEmpty(h.imagen)}" th:src="${h.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
                             <span>✦</span><b th:text="${h.titulo}">Título</b><small th:text="${h.autor}">Autor</small>
                         </div>
                         <div class="lprestamo__datos">
@@ -63,29 +63,33 @@
             <div class="filtros lbuscar lbuscar--sep">
                 <form class="filtros__buscar" th:action="@{/lector/biblioteca-digital}" method="get" role="search">
                     <i class="bi bi-search"></i>
-                    <input type="search" name="q" th:value="${q}"
+                    <input type="search" name="q" data-busqueda-viva th:value="${q}"
                            placeholder="Buscar por título, autor o categoría…"
                            aria-label="Buscar en la biblioteca digital">
                     <input type="hidden" name="categoria" th:value="${categoria}">
                 </form>
 
-                <nav class="filtros__categorias" aria-label="Categorías">
-                    <a class="chip" th:each="c : ${categorias}"
-                       th:text="${c}"
-                       th:href="${c == 'Todos'} ? @{/lector/biblioteca-digital(q=${q})} : @{/lector/biblioteca-digital(categoria=${c}, q=${q})}"
-                       th:classappend="${c == categoria} ? 'chip--activo'"
-                       th:attr="aria-current=${c == categoria} ? 'true' : null">Todos</a>
-                </nav>
+                <label class="filtros__categoria">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <select data-navegar aria-label="Filtrar por categoría">
+                        <option th:each="c : ${categorias}"
+                                th:value="${c == 'Todos'} ? @{/lector/biblioteca-digital(q=${q})} : @{/lector/biblioteca-digital(categoria=${c}, q=${q})}"
+                                th:text="${c == 'Todos'} ? 'Todas las categorías' : ${c}"
+                                th:selected="${c == categoria or (c == 'Todos' and categoria == null)}">Todas las categorías</option>
+                    </select>
+                </label>
             </div>
 
-            <p class="lresultados">Mostrando <strong th:text="${#lists.size(libros)}">6</strong>
+            <p class="lresultados">Mostrando <strong data-contador th:text="${#lists.size(libros)}">6</strong>
                 <span th:text="${#lists.size(libros) == 1} ? 'libro en línea' : 'libros en línea'">libros en línea</span></p>
 
             <!-- Tarjetas (clases de estilos.css) -->
             <div class="tarjetas lfavs" th:if="${!libros.isEmpty()}">
                 <article class="tarjeta" th:each="libro : ${libros}">
                     <div class="tarjeta__portada">
-                        <div class="portada" th:classappend="'portada--' + ${libro.portada}">
+                        <div class="portada" th:classappend="'portada--' + ${libro.portada} + (${libro.imagen != null and !#strings.isEmpty(libro.imagen)} ? ' con-foto' : '')">
+            <img class="foto-portada" th:if="${libro.imagen != null and !#strings.isEmpty(libro.imagen)}" th:src="${libro.imagen}"
+                 th:alt="|Portada de ${libro.titulo}|" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
                             <span class="portada__estrella">✦</span>
                             <span class="portada__titulo" th:text="${libro.titulo}">Título</span>
                             <span class="portada__linea"></span>

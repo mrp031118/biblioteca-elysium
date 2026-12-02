@@ -144,7 +144,7 @@ public class CatalogoService {
 
     private LibroDigitalDto aDigital(Libro l) {
         return new LibroDigitalDto(l.getId(), l.getTitulo(), autores(l.getAutores()), l.getCategoria(), anio(l),
-                l.getPaginas(), tono(l.getId()), l.getArchivoUrl());
+                l.getPaginas(), tono(l.getId()), l.getArchivoUrl(), l.getPortadaUrl());
     }
 
     /** 0 = sin año registrado (las tarjetas no lo muestran). */

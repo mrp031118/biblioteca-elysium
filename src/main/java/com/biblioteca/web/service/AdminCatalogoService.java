@@ -101,6 +101,7 @@ public class AdminCatalogoService {
         String texto = CatalogoService.normalizar(q);
         String isbnBuscado = VentanillaApoyo.soloIsbn(q);
         Map<Long, int[]> stock = catalogo.stockPorLibro();
+        Map<Long, Integer> prestados = prestadosPorLibro();
 
         return libros.findConAutoresByOrderByIdDesc().stream()
                 .filter(l -> formato == null || formato.isBlank() || l.getFormato().name().equals(formato))
@@ -110,8 +111,19 @@ public class AdminCatalogoService {
                                 .contains(texto)
                         || (isbnBuscado.length() >= 4 && l.getIsbn() != null
                                 && VentanillaApoyo.soloIsbn(l.getIsbn()).contains(isbnBuscado)))
-                .map(l -> aDto(l, stock))
+                .map(l -> aDto(l, stock, prestados.getOrDefault(l.getId(), 0)))
                 .toList();
+    }
+
+    /** Copias PRESTADO de cada libro (ahora mismo). */
+    private Map<Long, Integer> prestadosPorLibro() {
+        Map<Long, Integer> m = new HashMap<>();
+        for (Object[] f : ejemplares.contarPorLibroYEstado()) {
+            if (f[1] == Ejemplar.Estado.PRESTADO) {
+                m.put((Long) f[0], ((Number) f[2]).intValue());
+            }
+        }
+        return m;
     }
 
     /** Categorías que ya se usan, para sugerirlas en el formulario. */
@@ -133,6 +145,11 @@ public class AdminCatalogoService {
         if (f.getId() != null) {
             existente = libros.bloquearPorId(f.getId()).orElse(null);      // nadie más lo toca mientras se corrige
             if (existente == null) return err("No se encontró el libro que intentas editar.");
+            long prestadas = ejemplares.countByLibroIdAndEstado(existente.getId(), Ejemplar.Estado.PRESTADO);
+            if (prestadas > 0) {
+                return err("«" + existente.getTitulo() + "» tiene " + prestadas + (prestadas == 1 ? " copia prestada" : " copias prestadas")
+                        + " en este momento; no se puede editar hasta que la devuelvan.");
+            }
             if (!fisico && existente.getFormato() == Libro.Formato.FISICO && ejemplares.countByLibroId(existente.getId()) > 0) {
                 return err("No puedes pasar a «En línea» un libro que ya tiene ejemplares registrados.");
             }
@@ -146,8 +163,10 @@ public class AdminCatalogoService {
             return err("Ya existe otro libro " + (fisico ? "físico" : "en línea") + " con el título «" + titulo + "».");
         }
 
+        // Editorial: obligatoria en libros físicos; en los libros en línea es opcional
         Editorial editorial = f.getEditorialId() == null ? null : editoriales.findById(f.getEditorialId()).orElse(null);
-        if (editorial == null) return err("Elige la editorial.");
+        if (f.getEditorialId() != null && editorial == null) return err("La editorial elegida ya no existe. Vuelve a elegirla.");
+        if (fisico && editorial == null) return err("Elige la editorial (es obligatoria en libros físicos).");
 
         List<Long> ids = f.getAutores() == null ? List.of() : f.getAutores().stream().distinct().toList();
         List<Autor> elegidos = autores.findAllById(ids);
@@ -167,7 +186,8 @@ public class AdminCatalogoService {
             return err("El año de publicación no es válido.");
         }
 
-        String isbn = VentanillaApoyo.soloIsbn(f.getIsbn());
+        // ISBN: solo en libros físicos (en los libros en línea el campo está bloqueado y se ignora)
+        String isbn = fisico ? VentanillaApoyo.soloIsbn(f.getIsbn()) : "";
         if (fisico && isbn.isEmpty()) return err("Todo libro físico necesita su ISBN.");
         if (!isbn.isEmpty()) {
             if (!isbn.matches("^\\d{13}$") && !isbn.matches("^\\d{9}[\\dX]$")) return err("El ISBN debe tener 10 o 13 dígitos.");
@@ -252,6 +272,9 @@ public class AdminCatalogoService {
     public Resultado guardarEjemplar(Long id, String codigo, Long ubicacionId, String estado) {
         Ejemplar e = id == null ? null : ejemplares.findById(id).orElse(null);
         if (e == null) return err("No se encontró el ejemplar.");
+        if (e.getEstado() == Ejemplar.Estado.PRESTADO) {
+            return err("La copia " + e.getCodigoBarras() + " está prestada; no se puede editar hasta que la devuelvan.");
+        }
         Long libroId = e.getLibro().getId();
         libros.bloquearPorId(libroId);                    // se toma el libro: su fila de espera no cambia mientras tanto
 
@@ -464,14 +487,14 @@ public class AdminCatalogoService {
 
     // ------------------------------------------------------------------ helpers
     /** stock: por libro, [0] = copias que se pueden ofrecer ahora, [1] = copias totales sin las dañadas. */
-    private AdminCatalogoDto.Libro aDto(Libro l, Map<Long, int[]> stock) {
+    private AdminCatalogoDto.Libro aDto(Libro l, Map<Long, int[]> stock, int prestados) {
         int[] s = stock.getOrDefault(l.getId(), new int[] { 0, 0 });
         List<Long> autorIds = new ArrayList<>(l.getAutores().stream().map(Autor::getId).sorted().toList());
         return new AdminCatalogoDto.Libro(l.getId(), l.getIsbn(), l.getTitulo(),
                 l.getEditorial() == null ? null : l.getEditorial().getId(), nombreEditorial(l),
                 CatalogoService.autores(l.getAutores()), autorIds, l.getPaginas(), l.getFormato() == Libro.Formato.FISICO,
                 l.getFormato().name(), l.getPortadaUrl(), l.getArchivoUrl(), s[0], s[1], (int) (l.getId() % TONOS) + 1,
-                l.getCategoria(), l.getAnioPublicacion());
+                l.getCategoria(), l.getAnioPublicacion(), prestados);
     }
 
     private static String nombreEditorial(Libro l) {

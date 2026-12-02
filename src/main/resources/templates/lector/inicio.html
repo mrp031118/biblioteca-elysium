@@ -98,7 +98,7 @@
 
                     <div class="lactividad__pie">
                         <span><i class="bi bi-stars"></i> Tu próxima historia está esperándote</span>
-                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar <i class="bi bi-arrow-right"></i></a>
+                        <a class="enlace-flecha" th:href="@{/lector/catalogo}">Explorar <i class="bi bi-arrow-right"></i></a>
                     </div>
                 </article>
             </section>
@@ -117,7 +117,7 @@
 
                     <ul class="llista" th:if="${!#lists.isEmpty(prestamos)}">
                         <li class="lprestamo" th:each="p : ${prestamos}">
-                            <div class="portada-mini" th:classappend="'portada--' + ${p.portada}" aria-hidden="true">
+                            <div class="portada-mini" th:classappend="'portada--' + ${p.portada} + (${p.imagen != null and !#strings.isEmpty(p.imagen)} ? ' con-foto' : '')" aria-hidden="true"><img class="foto-portada" th:if="${p.imagen != null and !#strings.isEmpty(p.imagen)}" th:src="${p.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
                                 <span>✦</span><b th:text="${p.titulo}">Título</b><small th:text="${p.autor}">Autor</small>
                             </div>
                             <div class="lprestamo__datos">
@@ -137,7 +137,7 @@
                     <div class="lvacio" th:if="${#lists.isEmpty(prestamos)}">
                         <i class="bi bi-journal-bookmark"></i>
                         <p>No tienes préstamos activos.</p>
-                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                        <a class="enlace-flecha" th:href="@{/lector/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
                     </div>
                 </article>
 
@@ -153,7 +153,7 @@
                     <ul class="llista" th:if="${!#lists.isEmpty(reservas)}">
                         <li class="lreserva" th:each="r : ${reservas}">
                             <div class="lreserva__fila">
-                                <div class="portada-mini" th:classappend="'portada--' + ${r.portada}" aria-hidden="true">
+                                <div class="portada-mini" th:classappend="'portada--' + ${r.portada} + (${r.imagen != null and !#strings.isEmpty(r.imagen)} ? ' con-foto' : '')" aria-hidden="true"><img class="foto-portada" th:if="${r.imagen != null and !#strings.isEmpty(r.imagen)}" th:src="${r.imagen}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('con-foto');this.remove()">
                                     <span>✦</span><b th:text="${r.titulo}">Título</b><small th:text="${r.autor}">Autor</small>
                                 </div>
                                 <div class="lreserva__datos">
@@ -185,7 +185,7 @@
                     <div class="lvacio" th:if="${#lists.isEmpty(reservas)}">
                         <i class="bi bi-calendar3"></i>
                         <p>No tienes reservas en este momento.</p>
-                        <a class="enlace-flecha" th:href="@{/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
+                        <a class="enlace-flecha" th:href="@{/lector/catalogo}">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
                     </div>
                 </article>
             </section>
@@ -197,7 +197,7 @@
                     <h2>Hay una historia esperándote.</h2>
                     <p class="lcta__texto">Explora nuestra colección y encuentra tu próxima lectura favorita.</p>
                 </div>
-                <a class="boton boton--blanco" th:href="@{/catalogo}">Ir al catálogo <i class="bi bi-arrow-right"></i></a>
+                <a class="boton boton--blanco" th:href="@{/lector/catalogo}">Ir al catálogo <i class="bi bi-arrow-right"></i></a>
             </section>
 
         </main>

@@ -165,7 +165,7 @@ public class LectorService {
         BigDecimal multa = dias < 0 ? MULTA_POR_DIA.multiply(BigDecimal.valueOf(-dias)) : BigDecimal.ZERO;
         return new PrestamoLectorDto(p.getId(), libro.getTitulo(), CatalogoService.autores(libro.getAutores()),
                 CatalogoService.tono(libro.getId()), formatoFecha(p.getFechaPrestamo()),
-                formatoFecha(p.getFechaLimite()), dias, estado, multa);
+                formatoFecha(p.getFechaLimite()), dias, estado, multa, libro.getPortadaUrl());
     }
 
     /** La devolución más cercana (o la más atrasada). Null si no hay préstamos. */
@@ -210,7 +210,8 @@ public class LectorService {
                 .map(r -> new ReservaLectorDto(r.getId(), r.getLibro().getTitulo(),
                         CatalogoService.autores(r.getLibro().getAutores()), CatalogoService.tono(r.getLibro().getId()),
                         formatoFecha(r.getFechaReserva().toLocalDate()), r.getEstado().name(), r.getPosicion(),
-                        r.getFechaVence() == null ? null : r.getFechaVence().truncatedTo(ChronoUnit.SECONDS).toString()))
+                        r.getFechaVence() == null ? null : r.getFechaVence().truncatedTo(ChronoUnit.SECONDS).toString(),
+                        r.getLibro().getPortadaUrl()))
                 .toList();
     }
 
@@ -273,7 +274,7 @@ public class LectorService {
                 .map(h -> new HistorialLecturaDto(h.getLibro().getId(), h.getLibro().getTitulo(),
                         CatalogoService.autores(h.getLibro().getAutores()), CatalogoService.tono(h.getLibro().getId()),
                         h.getLibro().getFormato().name(), formatoFechaHora(h.getFechaConsulta()),
-                        veces.get(h.getLibro().getId())))
+                        veces.get(h.getLibro().getId()), h.getLibro().getPortadaUrl()))
                 .toList();
     }
 

@@ -17,5 +17,6 @@ public record PrestamoLectorDto(
         String fechaLimiteTexto,
         long diasRestantes,
         String estado,
-        BigDecimal multa) {
+        BigDecimal multa,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

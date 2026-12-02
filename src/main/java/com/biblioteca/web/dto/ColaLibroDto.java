@@ -8,5 +8,6 @@ public record ColaLibroDto(
         String titulo,
         String autor,
         String portada,
-        List<ReservaVentanillaDto> reservas) {
+        List<ReservaVentanillaDto> reservas,
+        String imagen) {     // foto real de la portada (libro.portada_url)
 }

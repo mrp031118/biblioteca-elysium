@@ -42,7 +42,7 @@ public class SeguridadConfig {
         http
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/css/**", "/js/**", "/img/**", "/webjars/**", "/favicon.ico", "/error").permitAll()
-                .requestMatchers("/", "/catalogo/**", "/nosotros", "/login", "/registro", "/recuperar").permitAll()
+                .requestMatchers("/", "/catalogo/**", "/nosotros", "/login", "/registro", "/recuperar", "/restablecer").permitAll()
                 .requestMatchers("/lector/**").hasRole("LECTOR")
                 .requestMatchers("/recepcion/**").hasRole("RECEPCIONISTA")
                 .requestMatchers("/admin/**").hasRole("ADMIN")

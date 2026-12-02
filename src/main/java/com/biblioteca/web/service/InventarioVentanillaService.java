@@ -172,7 +172,8 @@ public class InventarioVentanillaService {
         }
         Editorial editorialElegida = editorialDeLista ? editoriales.findById(f.getEditorialId()).orElse(null) : null;
         if (editorialDeLista && editorialElegida == null) return error("La editorial elegida ya no existe. Vuelve a elegirla.");
-        if (!editorialDeLista && nombreEditorial.isEmpty()) return error("Elige la editorial de la lista o escribe el nombre de la nueva.");
+        // Editorial: obligatoria en libros físicos; en los libros en línea es opcional
+        if (fisico && !editorialDeLista && nombreEditorial.isEmpty()) return error("Elige la editorial de la lista o escribe el nombre de la nueva.");
         if (nombreEditorial.length() > 150) return error("El nombre de la editorial es demasiado largo (máximo 150 caracteres).");
         if (categoria.isEmpty()) return error("Indica la categoría del libro (por ejemplo: Literatura, Historia, Ciencias).");
         if (categoria.length() > 60) return error("La categoría es demasiado larga (máximo 60 caracteres).");
@@ -194,7 +195,8 @@ public class InventarioVentanillaService {
         }
         if (f.getPaginas() == null || f.getPaginas() <= 0) return error("Las páginas deben ser un número mayor que 0.");
 
-        String isbn = VentanillaApoyo.soloIsbn(f.getIsbn());
+        // ISBN: solo en libros físicos (en los libros en línea el campo está bloqueado y se ignora)
+        String isbn = fisico ? VentanillaApoyo.soloIsbn(f.getIsbn()) : "";
         if (fisico && isbn.isEmpty()) return error("Todo libro físico necesita su ISBN.");
         if (!isbn.isEmpty()) {
             if (!isbn.matches("^\\d{13}$") && !isbn.matches("^\\d{9}[\\dX]$")) return error("El ISBN debe tener 10 o 13 dígitos.");
@@ -213,7 +215,8 @@ public class InventarioVentanillaService {
             Libro libro = new Libro();
             libro.setTitulo(titulo);
             libro.setIsbn(isbn.isEmpty() ? null : isbn);
-            libro.setEditorial(editorialDeLista ? editorialElegida : editorialDe(nombreEditorial));
+            libro.setEditorial(editorialDeLista ? editorialElegida
+                    : (nombreEditorial.isEmpty() ? null : editorialDe(nombreEditorial)));
             libro.setPaginas(f.getPaginas());
             libro.setFormato(fisico ? Libro.Formato.FISICO : Libro.Formato.EN_LINEA);
             libro.setCategoria(categoria);
@@ -349,7 +352,7 @@ public class InventarioVentanillaService {
         int[] s = stock.getOrDefault(l.getId(), new int[] { 0, 0 });
         return new LibroRecepcionDto(l.getId(), l.getTitulo(), CatalogoService.autores(l.getAutores()), editorial(l),
                 l.getIsbn(), l.getPaginas(), l.getFormato() == Libro.Formato.FISICO, plazoDias(l.getPaginas()),
-                s[0], s[1], (int) (l.getId() % TONOS) + 1);
+                s[0], s[1], (int) (l.getId() % TONOS) + 1, l.getPortadaUrl());
     }
 
     private EjemplarRecepcionDto aDto(Ejemplar e) {

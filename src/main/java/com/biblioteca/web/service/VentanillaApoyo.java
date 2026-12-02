@@ -100,7 +100,7 @@ public class VentanillaApoyo {
         Libro l = e.getLibro();
         return new EjemplarVentanillaDto(e.getId(), e.getCodigoBarras(), l.getIsbn(), l.getTitulo(),
                 CatalogoService.autores(l.getAutores()), CatalogoService.tono(l.getId()), l.getPaginas(),
-                ubicacion(e), e.getEstado().name());
+                ubicacion(e), e.getEstado().name(), l.getPortadaUrl());
     }
 
     /** "Estante A-1 · Literatura" */
